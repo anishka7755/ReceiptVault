@@ -1,0 +1,126 @@
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span id="suggested-heading" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">auto_awesome</span>
+                  Suggested for you
+                </span>
+                <p class="font-title text-title-md text-on-card text-balance">Chai ₹20, logged 4 times in the last 7 days</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-lg transition-opacity duration-state-change hover:opacity-90">
+                <span>Add today</span>
+              </button>
+              <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container">
+                <span>Not now</span>
+              </button>
+              <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-surface-container-high">
+                <span>Stop suggesting</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <!-- Category Budget Bars & Recent Entries -->
+        <div class="rv-rise rv-stagger-4 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-start">
+          <!-- Category Budget Bars -->
+          <section aria-labelledby="budgets-heading" class="lg:col-span-7 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 id="budgets-heading" class="font-headline text-title-lg text-on-card">Category budgets</h2>
+                <p class="font-body text-body-md text-on-surface-variant">Monthly limits across all 6 spending categories</p>
+              </div>
+              <a href="../budgets-trends/BudgetsAndTrends.html" class="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container">
+                <span>See trends</span>
+              </a>
+            </header>
+            <div class="grid grid-cols-1 gap-gutter-md">
+              <!-- Food -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-card">
+                    <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">restaurant</span>
+                    Food
+                  </span>
+                  <span class="font-body text-body-md text-on-surface-variant tabular-nums">₹6,240 / ₹7,000</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="89" aria-valuemin="0" aria-valuemax="100" aria-label="Food budget">
+                  <div class="rv-bar h-full rounded-full bg-primary" style="width: 89%;"></div>
+                </div>
+              </div>
+              <!-- Transport -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-card">
+                    <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">directions_car</span>
+                    Transport
+                  </span>
+                  <span class="font-body text-body-md text-on-surface-variant tabular-nums">₹2,310 / ₹3,000</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="77" aria-valuemin="0" aria-valuemax="100" aria-label="Transport budget">
+                  <div class="rv-bar h-full rounded-full bg-primary" style="width: 77%;"></div>
+                </div>
+              </div>
+              <!-- Shopping (Over) -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-card">
+                      <span class="material-symbols-outlined text-title-sm text-over-budget-text" aria-hidden="true">shopping_bag</span>
+                      Shopping
+                    </span>
+                    <span class="inline-flex items-center rounded-full bg-over-budget-container text-on-over-budget-container px-gutter-sm py-gutter-xs font-label text-label-sm">Over</span>
+                  </div>
+                  <span class="font-label text-label-lg text-over-budget-text tabular-nums">₹4,870 / ₹4,000</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Shopping budget">
+                  <div class="rv-bar h-full rounded-full bg-over-budget" style="width: 100%;"></div>
+                </div>
+              </div>
+              <!-- Bills -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-card">
+                    <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">bolt</span>
+                    Bills
+                  </span>
+                  <span class="font-body text-body-md text-on-surface-variant tabular-nums">₹3,600 / ₹6,000</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="Bills budget">
+                  <div class="rv-bar h-full rounded-full bg-primary" style="width: 60%;"></div>
+                </div>
+              </div>
+              <!-- Education -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-card">
+                    <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">school</span>
+                    Education
+                  </span>
+                  <span class="font-body text-body-md text-on-surface-variant tabular-nums">₹900 / ₹2,500</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="36" aria-valuemin="0" aria-valuemax="100" aria-label="Education budget">
+                  <div class="rv-bar h-full rounded-full bg-primary" style="width: 36%;"></div>
+                </div>
+              </div>
+              <!-- Other -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-card">
+                    <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">category</span>
+                    Other
+                  </span>
+                  <span class="font-body text-body-md text-on-surface-variant tabular-nums">₹500 / ₹2,500</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" aria-label="Other budget">
+                  <div class="rv-bar h-full rounded-full bg-primary" style="width: 20%;"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <!-- Recent Entries Strip -->
+          <section aria-labelledby="recent-home-heading" class="lg:col-span-5 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 id="recent-home-heading" class="font-headline text-title-lg text-on-card">Recent entries</h2>
+              <a href="../all-expenses/AllExpenses.html" class="font-label text-label-lg text-primary underline underline-offset-4">View all</a>
+            </header>
+            <ul class="flex flex-col divide-y divide-outline-variant">

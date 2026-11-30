@@ -1,0 +1,56 @@
+# Approved spec changes (these override 00_SPEC.md and 00_SPEC_2.md)
+
+The owner approved the defaults and added UX, design and feature requests. 00_SPEC*.md is the original spec split for file size; only its Scope paragraph was edited.
+
+## Handoff
+- H1. /next, /status, /explain are Antigravity skills in .agents/skills/, not workflows (Antigravity marks workflows deprecated).
+- H2. 15 chunks (owner request; PHASES.md numbering replaces any older numbering), including smart search (C08), smart suggestions (C10) and the home page (C11). Sign-up/sign-in screens and the app shell are in C02; the Add expense screen is in C06.
+
+## Platform
+- P1. Auth: Vercel rewrites /api/* to Render, so the refresh cookie is first-party: httpOnly, Secure, SameSite=Lax, path /api/auth, rotated on use, hash stored in refresh_tokens. Access token 15 minutes, in memory. Replaces the SameSite=None idea. CORS allowlist stays.
+- P2. GEMINI_MODEL from env (a Flash-Lite model). Groq fallback for text only. No Tesseract baseline.
+- P3. Repo stays private until C15 and a secrets check.
+
+## Schema and correctness (see schema.sql, INTAKE_RULES.md)
+- S1. dup_override: "keep both" excludes the row from the unique hash index.
+- S2. A zero, negative or too-large amount is stored as NULL; the raw value stays in extraction.
+- S3. Unique violation: roll back to a savepoint, then re-insert as DUPLICATE_FLAGGED.
+- S4. A per-user advisory lock wraps the duplicate checks and insert. The near-duplicate check runs BEFORE insert (replaces pipeline step 10).
+- S5. review_reasons[] holds all reasons; review_reason is the primary one.
+- S6. Composite foreign keys stop cross-user category, budget and duplicate links.
+- S7. New tables: refresh_tokens, expense_events (history), habit_prefs. New columns: merchant_key, category_source, dup_override, users.suggestions_enabled, users.habits_enabled. New source value: suggestion.
+- S8. A proof image is deleted from Cloudinary only when no other row uses it. Delete-my-data removes images and rows.
+- S9. Analytics show an "Uncategorized" group.
+
+## Trust and quality
+- T1. For text and voice, the amount must be traceable to the user's words; otherwise ask them to confirm (UNGROUNDED_AMOUNT).
+- T2. Foreign currency: CURRENCY_MISMATCH, review.
+- T3. Dates parsed with chrono en.GB (day before month). "kal" is ambiguous: ask.
+- T4. Near-duplicate rule stays: same amount and merchant within one day. One exception: an accepted suggestion checks the same day only, because the user explicitly confirmed a repeat.
+- T5. Eval has a dev set and a held-out set, separate from few-shot examples, with caching and resume.
+- T6. Concurrency test fakes AI and storage and disables rate limiting.
+
+## User experience (owner requests)
+- U1. Very easy to use: one message, minimal taps, quick add on Dashboard, short replies, Undo.
+- U2. Add expense is chat style. The server replies: logged, one question, duplicate choice, or held in Review. Reply wording is fixed server text; the AI never writes it or decides.
+- U3. Learning from usage: repeat suggestions, usual amounts, remembered categories, with Pause, Forget and Stop suggesting (SMART_FEATURES.md). No model training and no self-changing features.
+- U4. Public home page at /; Try it goes to sign up when signed out; signed-in users see Go to dashboard. App pages require sign-in.
+- U5. Design: the owner's exported Forest Night design is final and strict (DESIGN.md). Honest copy: no testimonials, user counts or partner logos.
+- U6. No chat history is stored beyond expenses and their events. The conversation resets on reload; unfinished entries remain in Review.
+
+## Latest owner requests (override anything older)
+- D1. Tailwind CSS 3.4 with the design's config; self-hosted fonts and icons.
+- D2. Default categories are the six in the design: Food, Transport, Shopping, Bills, Education, Other. Users can add more.
+- D3. Password minimum 8 (as drawn). Page name "Dashboard". Dashboard period chips.
+- D4. The design's animations are mandatory (MOTION.md).
+- R1. Everything fully responsive from 320px (RESPONSIVE.md).
+- Q1. Easy search across many entries (SEARCH.md); search_text column and trigram index.
+- Q2. A receipt can be attached later to an expense without proof.
+- L1. May launch: no portfolio or demo-project wording in the product; launch gate in LAUNCH.md. Replaces "not a launch product".
+- L2. Proof images are private and streamed through the API. CSV has has_receipt, not a proof URL.
+
+- D5. Only the public home page shows small "Made with ❤️ by Anishka" in its footer: bottom right from 640px, centred on phone widths, positioned so ReceiptVault does not move. No other page or state shows it.
+- D6. The home page mobile menu opens from the side (left drawer), never from the top.
+
+## Cut order if time is short
+C10, then CSV export (C09), then the time-of-day chart (C07). Never cut C05, C08, C13 or C15.

@@ -1,0 +1,76 @@
+              <li class="py-gutter-sm first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-sm text-on-card">Tiffin House</span>
+                  <span class="font-body text-body-md text-on-surface-variant">Food · 26 Nov</span>
+                </div>
+                <div class="flex flex-col items-end">
+                  <span class="font-title text-title-sm text-on-card tabular-nums">₹450</span>
+                  <span class="font-label text-label-sm text-primary">Receipt saved</span>
+                </div>
+              </li>
+              <li class="py-gutter-sm first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-sm text-on-card">Metro Bookstore</span>
+                  <span class="font-body text-body-md text-on-surface-variant">Education · 26 Nov</span>
+                </div>
+                <div class="flex flex-col items-end">
+                  <span class="font-title text-title-sm text-on-card tabular-nums">₹1,250</span>
+                  <span class="inline-flex rounded-full bg-surface-container text-on-surface-variant px-gutter-sm font-label text-label-sm">No receipt</span>
+                </div>
+              </li>
+              <li class="py-gutter-sm first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-sm text-on-card">BESCOM Power</span>
+                  <span class="font-body text-body-md text-on-surface-variant">Bills · 25 Nov</span>
+                </div>
+                <div class="flex flex-col items-end">
+                  <span class="font-title text-title-sm text-on-card tabular-nums">₹3,120</span>
+                  <span class="font-label text-label-sm text-primary">Receipt saved</span>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('.rv-period-btn');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btns.forEach(function (b) {
+            b.className = 'rv-period-btn rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container';
+          });
+          btn.className = 'rv-period-btn rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-lg';
+        });
+      });
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var icon = document.getElementById('mobile-menu-icon');
+      function setSidebarOpen(open) {
+        if (!sidebar || !backdrop || !toggle) return;
+        sidebar.classList.toggle('hidden', !open);
+        sidebar.classList.toggle('flex', open);
+        backdrop.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+        if (icon) icon.textContent = open ? 'close' : 'menu';
+      }
+      if (toggle && sidebar) {
+        toggle.addEventListener('click', function () {
+          var isOpen = !sidebar.classList.contains('hidden');
+          setSidebarOpen(!isOpen);
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+    })();
+  </script>
+</body></html>

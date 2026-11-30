@@ -1,0 +1,122 @@
+          <h2 id="prefs-heading" class="font-headline text-title-lg text-on-card">Preferences</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="setting-timezone" class="font-label text-label-lg text-on-card">Timezone</label>
+              <select id="setting-timezone" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-xs lg:py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+                <option>Asia/Kolkata (IST, UTC+5:30)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="setting-currency" class="font-label text-label-lg text-on-card">Currency</label>
+              <select id="setting-currency" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-xs lg:py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+                <option>Indian Rupee (₹ INR)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+            <span class="font-label text-label-lg text-on-card">Categories</span>
+            <div class="flex flex-wrap gap-gutter-xs lg:gap-gutter-sm">
+              <span class="rounded-full bg-surface-container text-on-surface px-gutter-md py-gutter-xs font-label text-label-sm">Food</span>
+              <span class="rounded-full bg-surface-container text-on-surface px-gutter-md py-gutter-xs font-label text-label-sm">Transport</span>
+              <span class="rounded-full bg-surface-container text-on-surface px-gutter-md py-gutter-xs font-label text-label-sm">Shopping</span>
+              <span class="rounded-full bg-surface-container text-on-surface px-gutter-md py-gutter-xs font-label text-label-sm">Bills</span>
+              <span class="rounded-full bg-surface-container text-on-surface px-gutter-md py-gutter-xs font-label text-label-sm">Education</span>
+              <span class="rounded-full bg-surface-container text-on-surface px-gutter-md py-gutter-xs font-label text-label-sm">Other</span>
+            </div>
+          </div>
+        </section>
+        <!-- Suggestions & Remember My Habits Switches -->
+        <section aria-labelledby="habits-heading" class="rv-rise rv-stagger-2 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+          <h2 id="habits-heading" class="font-headline text-title-lg text-on-card">Smart assistance</h2>
+          <div class="flex items-center justify-between gap-gutter-md py-gutter-xs lg:py-gutter-sm border-b border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-sm text-on-card">Suggestions</span>
+              <span class="font-body text-body-md text-on-surface-variant">Show recurring items like &#34;Chai ₹20&#34; on Dashboard</span>
+            </div>
+            <button type="button" class="rv-toggle-btn inline-flex items-center rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-sm shrink-0" data-state="on">On</button>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-md py-gutter-xs lg:py-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-sm text-on-card">Remember my habits</span>
+              <span class="font-body text-body-md text-on-surface-variant">Learn usual amounts and categories from your entries</span>
+            </div>
+            <button type="button" class="rv-toggle-btn inline-flex items-center rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-sm shrink-0" data-state="on">On</button>
+          </div>
+        </section>
+        <!-- What It Has Learned -->
+        <section aria-labelledby="learned-heading" class="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="learned-heading" class="font-headline text-title-lg text-on-card">What it has learned</h2>
+            <p class="font-body text-body-md text-on-surface-variant">Remove any habit anytime if you no longer want ReceiptVault to use it.</p>
+          </div>
+          <ul class="flex flex-col divide-y divide-outline-variant">
+            <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+              <span class="font-body text-body-lg text-on-card">Chai · usually ₹20 · Food</span>
+              <button type="button" class="rv-forget-btn inline-flex items-center justify-center rounded-full border border-outline px-gutter-md py-gutter-xs font-label text-label-sm hover:bg-surface-container">Forget</button>
+            </li>
+            <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+              <span class="font-body text-body-lg text-on-card">Rent · usually ₹12,000 · Bills</span>
+              <button type="button" class="rv-forget-btn inline-flex items-center justify-center rounded-full border border-outline px-gutter-md py-gutter-xs font-label text-label-sm hover:bg-surface-container">Forget</button>
+            </li>
+          </ul>
+        </section>
+        <!-- Delete My Data -->
+        <section aria-labelledby="delete-heading" class="rv-rise rv-stagger-3 bg-over-budget-container text-on-over-budget-container border border-over-budget rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="delete-heading" class="font-headline text-title-md">Delete my data</h2>
+            <p class="font-body text-body-md">Permanently erase all expenses, receipt photos, budgets, and learned habits. This cannot be undone.</p>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center rounded-full bg-over-budget text-on-over-budget px-gutter-lg py-gutter-sm font-label text-label-lg shrink-0 hover:opacity-90">
+            <span>Delete my data</span>
+          </button>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      document.querySelectorAll('.rv-toggle-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isOn = btn.getAttribute('data-state') === 'on';
+          btn.setAttribute('data-state', isOn ? 'paused' : 'on');
+          btn.textContent = isOn ? 'Paused' : 'On';
+          btn.className = isOn
+            ? 'rv-toggle-btn inline-flex items-center rounded-full bg-surface-container text-on-surface-variant border border-outline px-gutter-md py-gutter-xs font-label text-label-sm'
+            : 'rv-toggle-btn inline-flex items-center rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-sm';
+        });
+      });
+      document.querySelectorAll('.rv-forget-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var row = btn.closest('li');
+          if (row) row.remove();
+        });
+      });
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var icon = document.getElementById('mobile-menu-icon');
+      function setSidebarOpen(open) {
+        if (!sidebar || !backdrop || !toggle) return;
+        sidebar.classList.toggle('hidden', !open);
+        sidebar.classList.toggle('flex', open);
+        backdrop.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+        if (icon) icon.textContent = open ? 'close' : 'menu';
+      }
+      if (toggle && sidebar) {
+        toggle.addEventListener('click', function () {
+          var isOpen = !sidebar.classList.contains('hidden');
+          setSidebarOpen(!isOpen);
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+    })();
+  </script>
+</body></html>

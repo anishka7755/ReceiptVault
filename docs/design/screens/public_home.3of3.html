@@ -1,0 +1,144 @@
+            <p class="font-body text-body-lg text-on-card" id="preview-example">&#34;paid rent today&#34; → How much did you pay?</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- FAQ -->
+    <section id="questions" class="rv-reveal bg-surface-container py-gutter-xl md:py-section px-gutter-md lg:px-gutter-xl">
+      <div class="max-w-4xl mx-auto flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Questions</h2>
+          <p class="font-body text-body-lg text-on-surface-variant">Straight answers for first-time users.</p>
+        </div>
+        <div class="flex flex-col gap-gutter-md">
+          <article class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs transition-transform duration-500 ease-out hover:-translate-y-0.5">
+            <h3 class="font-title text-title-md text-on-card">Do I have to upload a receipt for every expense?</h3>
+            <p class="font-body text-body-lg text-on-surface-variant">No. You can type or speak an expense without a photo and attach the bill later.</p>
+          </article>
+          <article class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs transition-transform duration-500 ease-out hover:-translate-y-0.5">
+            <h3 class="font-title text-title-md text-on-card">What happens if I log the same bill twice?</h3>
+            <p class="font-body text-body-lg text-on-surface-variant">ReceiptVault spots matching amounts and dates and asks you to Keep both or Discard the duplicate.</p>
+          </article>
+          <article class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs transition-transform duration-500 ease-out hover:-translate-y-0.5">
+            <h3 class="font-title text-title-md text-on-card">Can I export my expenses?</h3>
+            <p class="font-body text-body-lg text-on-surface-variant">Yes, you can download a clean CSV of your filtered expenses anytime from All expenses.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+    <!-- Lime Call-to-Action Banner (Dark Forest card with Lime button) -->
+    <section class="rv-reveal max-w-6xl mx-auto w-full px-gutter-md lg:px-gutter-xl py-gutter-xl md:py-section">
+      <div class="bg-sidebar text-on-sidebar rounded-xl p-gutter-xl flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs max-w-xl">
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-sidebar">Start keeping your receipts in one place</h2>
+          <p class="font-body text-body-lg text-on-sidebar-muted">Create a free account and add your first expense.</p>
+        </div>
+        <a href="../auth/SignInSignUp.html" class="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-xl py-gutter-md font-label text-label-lg shrink-0 transition-opacity duration-state-change hover:opacity-90">
+          <span>Try it</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <!-- Footer -->
+  <footer class="relative border-t border-outline-variant py-gutter-xl px-gutter-md lg:px-gutter-xl">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+      <span class="font-label text-label-lg text-on-surface">ReceiptVault</span>
+      <p class="rv-credit flex items-center justify-center gap-gutter-xs font-label text-label-sm text-on-surface-variant absolute bottom-2 inset-x-0 sm:left-auto sm:right-3 sm:justify-end">
+      <span>Made with</span>
+      <span role="img" aria-label="love">❤️</span>
+      <span>by Anishka</span>
+      </p>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var data = {
+        ask: {
+          title: 'Ask only what is missing',
+          desc: 'If you leave out the amount or date, you get one simple question.',
+          example: '"paid rent today" → How much did you pay?'
+        },
+        proof: {
+          title: 'Keep the proof attached',
+          desc: 'Every receipt photo stays linked to its rupee entry so you can zoom in anytime.',
+          example: 'tiffin-house-bill.jpg → ₹450 · Food · 26 Nov'
+        },
+        repeat: {
+          title: 'Catch repeat receipts',
+          desc: 'Spot matching amounts and merchants before they inflate your monthly total.',
+          example: 'Possible duplicate: ₹450 at Tiffin House → Keep both or Discard'
+        },
+        budgets: {
+          title: 'Show where money went',
+          desc: 'Track Food, Transport, Shopping, and Bills against clear monthly limits.',
+          example: 'Shopping: ₹4,870 / ₹4,000 (Over by ₹870)'
+        }
+      };
+      var buttons = document.querySelectorAll('.rv-feature-btn');
+      var preview = document.getElementById('feature-preview');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-feature');
+          var item = data[key];
+          if (!item) return;
+          buttons.forEach(function (b) {
+            b.className = 'rv-feature-btn text-left rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-lg py-gutter-md font-title text-title-sm hover:bg-surface-container transition-colors duration-300';
+          });
+          btn.className = 'rv-feature-btn text-left rounded-full bg-sidebar text-lime-accent px-gutter-lg py-gutter-md font-title text-title-sm transition-colors duration-300';
+          if (preview) {
+            preview.classList.add('is-switching');
+            setTimeout(function () {
+              document.getElementById('preview-title').textContent = item.title;
+              document.getElementById('preview-desc').textContent = item.desc;
+              document.getElementById('preview-example').textContent = item.example;
+              preview.classList.remove('is-switching');
+            }, 220);
+          } else {
+            document.getElementById('preview-title').textContent = item.title;
+            document.getElementById('preview-desc').textContent = item.desc;
+            document.getElementById('preview-example').textContent = item.example;
+          }
+        });
+      });
+      var reveals = document.querySelectorAll('.rv-reveal');
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        reveals.forEach(function (el) { observer.observe(el); });
+      } else {
+        reveals.forEach(function (el) { el.classList.add('is-visible'); });
+      }
+      var toggle = document.getElementById('public-menu-toggle');
+      var drawer = document.getElementById('public-nav-drawer');
+      var backdrop = document.getElementById('public-nav-backdrop');
+      var closeBtn = document.getElementById('public-menu-close');
+      function setMenu(open) {
+        drawer.classList.toggle('hidden', !open);
+        drawer.classList.toggle('flex', open);
+        backdrop.classList.toggle('hidden', !open);
+        document.body.style.overflow = open ? 'hidden' : '';
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      if (toggle && drawer && backdrop && closeBtn) {
+        toggle.addEventListener('click', function () { setMenu(true); closeBtn.focus(); });
+        closeBtn.addEventListener('click', function () { setMenu(false); toggle.focus(); });
+        backdrop.addEventListener('click', function () { setMenu(false); });
+        drawer.querySelectorAll('a').forEach(function (a) {
+          a.addEventListener('click', function () { setMenu(false); });
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !drawer.classList.contains('hidden')) { setMenu(false); toggle.focus(); }
+        });
+        window.matchMedia('(min-width: 768px)').addEventListener('change', function (e) {
+          if (e.matches) setMenu(false);
+        });
+      }
+    })();
+  </script>
+</body></html>

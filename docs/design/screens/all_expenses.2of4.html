@@ -1,0 +1,125 @@
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <button id="toggle-filters-btn" type="button" aria-expanded="true" aria-controls="filters-panel" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">search</span>
+              <span>Search &amp; filters</span>
+            </button>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-body text-body-md text-on-surface-variant hidden sm:inline">5 of 25 entries</span>
+              <button type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">download</span>
+                <span>CSV</span>
+              </button>
+            </div>
+          </div>
+          <div id="filters-panel" class="flex bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex-col gap-gutter-md">
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-gutter-sm lg:gap-gutter-md items-end">
+              <div class="flex flex-col gap-gutter-xs col-span-2">
+                <label for="search-expenses" class="font-label text-label-lg text-on-card">Search</label>
+                <input id="search-expenses" type="search" placeholder="Try: chai, 450, last week" class="rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="filter-dates" class="font-label text-label-lg text-on-card">Dates</label>
+                <select id="filter-dates" class="rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option>November 2026</option>
+                  <option>Last 7 days</option>
+                  <option>October 2026</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="filter-category" class="font-label text-label-lg text-on-card">Category</label>
+                <select id="filter-category" class="rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option>All categories</option>
+                  <option>Food</option>
+                  <option>Transport</option>
+                  <option>Shopping</option>
+                  <option>Bills</option>
+                  <option>Education</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-gutter-xs col-span-2 lg:col-span-1">
+                <label for="filter-receipt" class="font-label text-label-lg text-on-card">Status &amp; receipt</label>
+                <select id="filter-receipt" class="rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option>All entries</option>
+                  <option>Logged · With receipt</option>
+                  <option>Needs review</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Expenses Table Card -->
+        <section aria-label="Expenses table" class="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl overflow-hidden">
+          <!-- Mobile Card List -->
+          <ul class="md:hidden divide-y divide-outline-variant">
+            <li class="p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-sm text-on-card">Tiffin House</span>
+                <span class="font-title text-title-sm text-on-card tabular-nums">₹450</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-label-sm text-on-surface-variant">Food · 26 Nov</span>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Logged</span>
+                  <button type="button" class="rv-open-proof font-label text-label-sm text-primary underline underline-offset-4">View proof</button>
+                </div>
+              </div>
+            </li>
+            <li class="p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-sm text-on-card">Metro Bookstore</span>
+                <span class="font-title text-title-sm text-on-card tabular-nums">₹1,250</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-label-sm text-on-surface-variant">Education · 26 Nov</span>
+                <span class="inline-flex items-center rounded-full bg-surface-container text-on-surface-variant px-gutter-sm py-gutter-xs font-label text-label-sm">Logged</span>
+              </div>
+            </li>
+            <li class="p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-sm text-on-card">BESCOM Power</span>
+                <span class="font-title text-title-sm text-on-card tabular-nums">₹3,120</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-label-sm text-on-surface-variant">Bills · 25 Nov</span>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Logged</span>
+                  <button type="button" class="rv-open-proof font-label text-label-sm text-primary underline underline-offset-4">View proof</button>
+                </div>
+              </div>
+            </li>
+            <li class="p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-sm text-on-card">Namma Metro</span>
+                <span class="font-title text-title-sm text-on-card tabular-nums">₹500</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-label-sm text-on-surface-variant">Transport · 24 Nov</span>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Logged</span>
+                  <button type="button" class="rv-open-proof font-label text-label-sm text-primary underline underline-offset-4">View proof</button>
+                </div>
+              </div>
+            </li>
+            <li class="p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-sm text-on-card">Fabindia Kurtas</span>
+                <span class="font-title text-title-sm text-on-card tabular-nums">₹2,490</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-label-sm text-on-surface-variant">Shopping · 23 Nov</span>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Logged</span>
+                  <button type="button" class="rv-open-proof font-label text-label-sm text-primary underline underline-offset-4">View proof</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-outline-variant bg-surface-container">
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-lg text-on-surface">Date</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-lg text-on-surface">Merchant</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-lg text-on-surface">Category</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-lg text-on-surface">Status</th>

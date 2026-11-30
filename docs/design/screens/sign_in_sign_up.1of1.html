@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in &amp; Sign up — ReceiptVault</title>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes rv-rise-fade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .rv-rise { animation: rv-rise-fade 700ms ease-out both; }
+    @media (prefers-reduced-motion: reduce) {
+      .rv-rise { animation: none !important; transform: none !important; opacity: 1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen antialiased flex flex-col justify-center items-center px-gutter-md py-gutter-xl">
+  <main class="rv-rise w-full max-w-md flex flex-col gap-gutter-lg">
+    <div class="flex items-center justify-between">
+      <a href="../public-home/PublicHome.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary hover:underline underline-offset-4">
+        <span class="material-symbols-outlined text-title-sm" aria-hidden="true">arrow_back</span>
+        <span>Back to home</span>
+      </a>
+      <span class="font-headline text-title-md text-on-surface">ReceiptVault</span>
+    </div>
+    <!-- Centred Auth Card -->
+    <section class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+      <header class="flex flex-col gap-gutter-xs">
+        <h1 id="auth-title" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-card">Create account</h1>
+        <p id="auth-subtitle" class="font-body text-body-lg text-on-surface-variant">
+          Start tracking expenses and keeping receipt proof in rupees.
+        </p>
+      </header>
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signup-name" class="font-label text-label-lg text-on-card">Name</label>
+          <input id="signup-name" type="text" placeholder="Aarav Mehta" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signup-email" class="font-label text-label-lg text-on-card">Email</label>
+          <input id="signup-email" type="email" placeholder="aarav@example.in" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signup-password" class="font-label text-label-lg text-on-card">Password</label>
+          <input id="signup-password" type="password" placeholder="At least 8 characters" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+        </div>
+        <a href="../home/Home.html" class="mt-gutter-xs inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-xl py-gutter-md font-label text-label-lg transition-opacity duration-state-change hover:opacity-90">
+          <span>Create account</span>
+        </a>
+      </form>
+      <!-- Sign In Form (hidden by default) -->
+      <form id="signin-form" class="hidden flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signin-email" class="font-label text-label-lg text-on-card">Email</label>
+          <input id="signin-email" type="email" placeholder="aarav@example.in" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signin-password" class="font-label text-label-lg text-on-card">Password</label>
+          <input id="signin-password" type="password" placeholder="Your password" class="rounded-md border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary">
+        </div>
+        <a href="../home/Home.html" class="mt-gutter-xs inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-xl py-gutter-md font-label text-label-lg transition-opacity duration-state-change hover:opacity-90">
+          <span>Sign in</span>
+        </a>
+      </form>
+      <footer class="border-t border-outline-variant pt-gutter-md flex items-center justify-between gap-gutter-sm">
+        <span id="switch-prompt" class="font-body text-body-md text-on-surface-variant">Already have an account?</span>
+        <button id="switch-btn" type="button" class="font-label text-label-lg text-primary underline underline-offset-4">
+          <span>Sign in</span>
+        </button>
+      </footer>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var isSignUp = true;
+      var switchBtn = document.getElementById('switch-btn');
+      switchBtn.addEventListener('click', function () {
+        isSignUp = !isSignUp;
+        document.getElementById('signup-form').classList.toggle('hidden', !isSignUp);
+        document.getElementById('signup-form').classList.toggle('flex', isSignUp);
+        document.getElementById('signin-form').classList.toggle('hidden', isSignUp);
+        document.getElementById('signin-form').classList.toggle('flex', !isSignUp);
+        document.getElementById('auth-title').textContent = isSignUp ? 'Create account' : 'Sign in';
+        document.getElementById('auth-subtitle').textContent = isSignUp
+          ? 'Start tracking expenses and keeping receipt proof in rupees.'
+          : 'Welcome back. Open your saved expenses and receipts.';
+        document.getElementById('switch-prompt').textContent = isSignUp ? 'Already have an account?' : 'New to ReceiptVault?';
+        switchBtn.querySelector('span').textContent = isSignUp ? 'Sign in' : 'Create account';
+      });
+    })();
+  </script>
+</body></html>

@@ -1,0 +1,92 @@
+                See your spending in rupees, log a quick expense, and check your category limits.
+              </p>
+            </div>
+            <div class="hidden lg:block shrink-0">
+              <a href="../add-expense/AddExpense.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                <span>Add expense</span>
+              </a>
+            </div>
+          </div>
+          <!-- Time Range Filters -->
+          <div class="flex items-center gap-gutter-xs lg:gap-gutter-sm overflow-x-auto pb-gutter-xs" role="group" aria-label="Time period filter">
+            <span class="hidden sm:inline font-label text-label-lg text-on-surface-variant mr-gutter-xs shrink-0">Showing:</span>
+            <button type="button" class="rv-period-btn rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-sm lg:text-label-lg shrink-0" data-period="month">This month</button>
+            <button type="button" class="rv-period-btn rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-sm lg:text-label-lg hover:bg-surface-container shrink-0" data-period="week">Past week</button>
+            <button type="button" class="rv-period-btn rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-sm lg:text-label-lg hover:bg-surface-container shrink-0" data-period="past-month">Past month</button>
+            <button type="button" class="rv-period-btn rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-sm lg:text-label-lg hover:bg-surface-container shrink-0" data-period="all">All time</button>
+          </div>
+        </header>
+        <!-- Review Waiting Banner -->
+        <section aria-label="Review reminder" class="rv-rise rv-stagger-1 bg-review-badge text-on-review-badge rounded-xl px-gutter-md py-gutter-sm lg:px-gutter-lg lg:py-gutter-md flex items-center justify-between gap-gutter-sm lg:gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm lg:gap-gutter-md">
+            <span class="material-symbols-outlined text-title-md lg:text-title-lg shrink-0" aria-hidden="true">pending_actions</span>
+            <p class="font-title text-title-sm text-on-review-badge">3 entries waiting</p>
+          </div>
+          <a href="../review/Review.html" class="inline-flex items-center justify-center rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-lg shrink-0 transition-opacity duration-state-change hover:opacity-90">
+            <span>Review now</span>
+          </a>
+        </section>
+        <!-- 4 Summary Metric Cards (2x2 on mobile, 4-col on desktop) -->
+        <section aria-label="Monthly summary" class="rv-rise rv-stagger-2 grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-lg items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface-variant">Spent</span>
+              <span class="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-surface-container flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">payments</span>
+              </span>
+            </div>
+            <p class="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums">₹18,420</p>
+            <span class="font-body text-body-md text-on-surface-variant">25 entries in Nov</span>
+          </article>
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface-variant">Remaining</span>
+              <span class="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-success-container flex items-center justify-center text-on-success-container shrink-0">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">savings</span>
+              </span>
+            </div>
+            <p class="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums">₹6,580</p>
+            <span class="font-body text-body-md text-on-surface-variant tabular-nums">of ₹25,000 (26%)</span>
+          </article>
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface-variant">With receipt</span>
+              <span class="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-success-container flex items-center justify-center text-on-success-container shrink-0">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">receipt_long</span>
+              </span>
+            </div>
+            <p class="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums">72%</p>
+            <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="rv-bar h-full rounded-full bg-primary" style="width: 72%;"></div>
+            </div>
+          </article>
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface-variant">Needs review</span>
+              <span class="inline-flex items-center justify-center rounded-full bg-review-badge text-on-review-badge px-gutter-sm py-gutter-xs font-label text-label-sm shrink-0">Action</span>
+            </div>
+            <p class="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums">3</p>
+            <a href="../review/Review.html" class="font-label text-label-lg text-primary underline underline-offset-4">Open Review</a>
+          </article>
+        </section>
+        <!-- Quick-Add Box & Suggested for You -->
+        <div class="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
+          <!-- Quick-add box (Dark Forest focal card) -->
+          <section aria-labelledby="quick-add-label" class="lg:col-span-7 bg-sidebar text-on-sidebar rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+            <div class="flex items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <label id="quick-add-label" for="quick-add-input" class="font-headline text-title-lg text-on-sidebar">Quick add</label>
+                <p class="font-body text-body-md text-on-sidebar-muted">Type what you spent in plain words, like &#34;Auto ₹85 to Metro&#34;.</p>
+              </div>
+              <span class="material-symbols-outlined text-title-lg text-lime-accent shrink-0" aria-hidden="true">bolt</span>
+            </div>
+            <form class="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
+              <input id="quick-add-input" type="text" placeholder="e.g. Paid ₹180 at Medical Store" class="flex-1 rounded-full border border-secondary-dark bg-secondary-dark px-gutter-md py-gutter-sm font-body text-body-lg text-on-sidebar placeholder:text-on-sidebar-muted focus:border-lime-accent focus:ring-lime-accent">
+              <button type="submit" class="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg shrink-0 transition-opacity duration-state-change hover:opacity-90">
+                <span>Record</span>
+              </button>
+            </form>
+          </section>
+          <!-- Suggested for you -->
+          <section aria-labelledby="suggested-heading" class="lg:col-span-5 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">

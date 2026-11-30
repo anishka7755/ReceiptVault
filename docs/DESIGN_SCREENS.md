@@ -1,0 +1,30 @@
+# Screens and behaviour
+
+Layout and wording come from design/screens. This file says how they work. Routes: / home; /signup, /signin; /app (Dashboard), /app/add, /app/review, /app/expenses, /app/budgets, /app/settings. /app/* needs sign-in.
+
+## public_home (C11)
+Signed out: Sign in, Try it (to /signup). Signed in: Sign out, Go to dashboard. Feature buttons switch the preview. Mobile menu is a left side drawer with backdrop; closes on a link, close button, backdrop and Escape; keep focus inside while open. Footer shows only what the design shows after the approved changes. If smart suggestions were cut, mention none.
+
+## sign_in_sign_up (C02)
+One card, two states (/signup, /signin). Password at least 8 characters. Inline errors, progress on button, back to home.
+
+## dashboard (C07)
+Period chips (This month, Past week, Past month, All time) drive spent, entries and receipt percent; remaining is always the current month. Review banner and count (hidden at zero). Quick add: Enter or Record sends text intake and opens Add with the reply. Suggested card (C10) with Add today, Not now, Stop suggesting; show up to 3 stacked. Category budgets, Recent entries (3 latest logged), See trends, View all. Sidebar footer card shows live receipt coverage and review count.
+
+## add_expense (C04 API, C06 UI)
+Chat with replies logged (Undo, Change), question (one, chips, Decide later), duplicate (Keep both, Discard, View earlier), held (reason, Fix now). Attach with preview and Remove; Speak fills the box (hide with a hint if unsupported); Send. Drag and drop on desktop, camera or gallery on phones. Conversation resets on reload.
+
+## review (C09)
+One card per flagged entry. Actions: missing amount: Confirm usual amount if available, else enter amount; missing date: Choose date (today pre-filled); duplicate: Keep both; others: Edit. Discard asks to confirm. All clear shows only when the list is empty.
+
+## all_expenses (C08, C09)
+Search and filters per SEARCH.md. Table from the lg breakpoint, cards below. Defaults: all dates, all categories, all entries, newest first, 20 per page. Badge shows Logged, Needs review or Duplicate. View proof opens the modal: zoom 75-150%, history, close with Escape. Rows without proof show None and, in details, Attach receipt. CSV uses the current search and filters.
+
+## budgets_trends (C07)
+Month select; chips filter the budget bars only (All, Over budget, each category). Daily chart is cumulative. Six-month, day-of-week (highest day in over-budget colour, as drawn) and time-of-day with Unknown. Charts may be built with chart.js or plain markup, whichever matches the design HTML exactly; include text summaries.
+
+## settings (C09, C10)
+Timezone selectable; currency read only (INR). Category chips with manage action. Suggestions and Remember my habits switches. Learned list with Forget. Delete my data.
+
+## Words for review reasons
+Possible duplicate, Same receipt, Missing amount, Unclear amount, Missing date, Check date, Not rupees, Invalid amount, Not a receipt, Could not read.

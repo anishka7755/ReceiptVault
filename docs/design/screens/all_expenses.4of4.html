@@ -1,0 +1,76 @@
+          <button id="zoom-out" type="button" class="inline-flex items-center justify-center rounded-full border border-outline px-gutter-md py-gutter-xs font-label text-label-sm hover:bg-surface-container">Zoom -</button>
+          <span id="zoom-label" class="font-label text-label-sm tabular-nums">100%</span>
+          <button id="zoom-in" type="button" class="inline-flex items-center justify-center rounded-full border border-outline px-gutter-md py-gutter-xs font-label text-label-sm hover:bg-surface-container">Zoom +</button>
+        </div>
+      </div>
+      <!-- Entry History -->
+      <div class="flex flex-col gap-gutter-xs">
+        <h3 class="font-label text-label-lg text-on-card">History</h3>
+        <ul class="font-body text-body-md text-on-surface-variant flex flex-col gap-gutter-xs">
+          <li>26 Nov, 8:45 PM — Recorded via chat (&#34;paid 450 at Tiffin House last night&#34;)</li>
+          <li>26 Nov, 8:46 PM — Receipt photo attached</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var modal = document.getElementById('proof-modal');
+      var zoom = 100;
+      document.querySelectorAll('.rv-open-proof').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          modal.classList.remove('hidden');
+        });
+      });
+      document.getElementById('close-proof').addEventListener('click', function () {
+        modal.classList.add('hidden');
+      });
+      document.getElementById('zoom-in').addEventListener('click', function () {
+        zoom = Math.min(150, zoom + 25);
+        document.getElementById('zoom-label').textContent = zoom + '%';
+        document.getElementById('proof-canvas').style.transform = 'scale(' + (zoom / 100) + ')';
+      });
+      document.getElementById('zoom-out').addEventListener('click', function () {
+        zoom = Math.max(75, zoom - 25);
+        document.getElementById('zoom-label').textContent = zoom + '%';
+        document.getElementById('proof-canvas').style.transform = 'scale(' + (zoom / 100) + ')';
+      });
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var icon = document.getElementById('mobile-menu-icon');
+      function setSidebarOpen(open) {
+        if (!sidebar || !backdrop || !toggle) return;
+        sidebar.classList.toggle('hidden', !open);
+        sidebar.classList.toggle('flex', open);
+        backdrop.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+        if (icon) icon.textContent = open ? 'close' : 'menu';
+      }
+      if (toggle && sidebar) {
+        toggle.addEventListener('click', function () {
+          var isOpen = !sidebar.classList.contains('hidden');
+          setSidebarOpen(!isOpen);
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+      var filterBtn = document.getElementById('toggle-filters-btn');
+      var filterPanel = document.getElementById('filters-panel');
+      if (filterBtn && filterPanel) {
+        filterBtn.addEventListener('click', function () {
+          var isOpen = !filterPanel.classList.contains('hidden');
+          filterPanel.classList.toggle('hidden', isOpen);
+          filterPanel.classList.toggle('flex', !isOpen);
+          filterBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        });
+      }
+    })();
+  </script>
+</body></html>

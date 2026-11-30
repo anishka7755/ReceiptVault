@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All expenses — ReceiptVault</title>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes rv-rise-fade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .rv-rise { animation: rv-rise-fade 700ms ease-out both; }
+    .rv-stagger-1 { animation-delay: 0ms; }
+    .rv-stagger-2 { animation-delay: 150ms; }
+    .rv-stagger-3 { animation-delay: 300ms; }
+    @keyframes rv-drawer-slide {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    @media (max-width: 1023px) {
+      #app-sidebar { animation: rv-drawer-slide 200ms cubic-bezier(0.2, 0, 0, 1) both; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rv-rise, #app-sidebar { animation: none !important; transform: none !important; opacity: 1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 bg-sidebar/60 z-40 lg:hidden"></div>
+    <!-- Desktop Fixed Left Sidebar / Mobile Slide-Over Drawer -->
+    <aside id="app-sidebar" class="hidden lg:flex flex-col justify-between fixed inset-y-0 left-0 w-72 bg-sidebar text-on-sidebar p-gutter-lg z-50 lg:z-30">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-start justify-between gap-gutter-sm px-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-headline text-title-lg text-on-sidebar">ReceiptVault</span>
+            <span class="font-body text-body-md text-on-sidebar-muted">Expenses &amp; receipt proof</span>
+          </div>
+          <button id="mobile-sidebar-close" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center rounded-lg bg-secondary-dark text-on-secondary-dark p-gutter-xs hover:opacity-90">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <nav aria-label="Main navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../home/Home.html" class="flex items-center gap-gutter-md rounded-xl text-on-sidebar px-gutter-md py-gutter-sm transition-colors duration-state-change hover:bg-secondary-dark">
+            <span class="material-symbols-outlined text-title-md text-on-sidebar-muted shrink-0" aria-hidden="true">home</span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-lg">Dashboard</span>
+              <span class="font-body text-label-sm text-on-sidebar-muted">Spending &amp; receipt summary</span>
+            </span>
+          </a>
+          <a href="../add-expense/AddExpense.html" class="flex items-center gap-gutter-md rounded-xl text-on-sidebar px-gutter-md py-gutter-sm transition-colors duration-state-change hover:bg-secondary-dark">
+            <span class="material-symbols-outlined text-title-md text-on-sidebar-muted shrink-0" aria-hidden="true">add_circle</span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-lg">Add expense</span>
+              <span class="font-body text-label-sm text-on-sidebar-muted">Log purchase with bill</span>
+            </span>
+          </a>
+          <a href="../review/Review.html" class="flex items-center justify-between gap-gutter-sm rounded-xl text-on-sidebar px-gutter-md py-gutter-sm transition-colors duration-state-change hover:bg-secondary-dark">
+            <span class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-md text-on-sidebar-muted shrink-0" aria-hidden="true">fact_check</span>
+              <span class="flex flex-col">
+                <span class="font-label text-label-lg">Review</span>
+                <span class="font-body text-label-sm text-on-sidebar-muted">Entries that need you</span>
+              </span>
+            </span>
+            <span role="status" class="inline-flex items-center justify-center rounded-full bg-review-badge text-on-review-badge px-gutter-sm py-gutter-xs font-label text-label-sm tabular-nums shrink-0">
+              <span>3</span>
+            </span>
+          </a>
+          <a href="#all-expenses" aria-current="page" class="flex items-center gap-gutter-md rounded-xl bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">receipt_long</span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-lg">All expenses</span>
+              <span class="font-body text-label-sm opacity-90">Search every entry</span>
+            </span>
+          </a>
+          <a href="../budgets-trends/BudgetsAndTrends.html" class="flex items-center gap-gutter-md rounded-xl text-on-sidebar px-gutter-md py-gutter-sm transition-colors duration-state-change hover:bg-secondary-dark">
+            <span class="material-symbols-outlined text-title-md text-on-sidebar-muted shrink-0" aria-hidden="true">account_balance_wallet</span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-lg">Budgets</span>
+              <span class="font-body text-label-sm text-on-sidebar-muted">Monthly category limits</span>
+            </span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-md rounded-xl text-on-sidebar px-gutter-md py-gutter-sm transition-colors duration-state-change hover:bg-secondary-dark">
+            <span class="material-symbols-outlined text-title-md text-on-sidebar-muted shrink-0" aria-hidden="true">settings</span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-lg">Settings</span>
+              <span class="font-body text-label-sm text-on-sidebar-muted">Currency &amp; data</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+      <div class="rounded-xl bg-secondary-dark text-on-secondary-dark p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-lime-accent">25 total entries</span>
+        <p class="font-body text-body-md text-on-sidebar-muted">Export filtered rows as CSV anytime.</p>
+      </div>
+    </aside>
+    <!-- Mobile Top Navigation -->
+    <header class="lg:hidden bg-sidebar text-on-sidebar px-gutter-md py-gutter-sm sticky top-0 z-30 border-b border-secondary-dark">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <button id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="app-sidebar" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded-lg bg-secondary-dark text-on-secondary-dark p-gutter-xs hover:opacity-90">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+          </button>
+          <span class="font-headline text-title-md text-on-sidebar">ReceiptVault</span>
+        </div>
+        <a href="../add-expense/AddExpense.html" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs font-label text-label-lg shrink-0">
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">add</span>
+          <span>Add expense</span>
+        </a>
+      </div>
+    </header>
+    <!-- Main Content -->
+    <main class="flex-1 lg:pl-72">
+      <div class="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
+        <header class="rv-rise rv-stagger-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs max-w-prose">
+            <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">All expenses</h1>
+            <p class="font-body text-body-md lg:text-body-lg text-on-surface-variant">
+              Search and filter every recorded purchase, inspect attached receipt proof, or download a CSV.
+            </p>
+          </div>
+          <div class="hidden lg:block shrink-0">
+            <a href="../add-expense/AddExpense.html" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span>Add expense</span>
+            </a>
+          </div>
+        </header>
+        <!-- Compact Search & Filter Toggle Bar (Closed by default, opens on click) -->
+        <section aria-label="Search and filters" class="rv-rise rv-stagger-2 flex flex-col gap-gutter-sm">

@@ -1,0 +1,46 @@
+/* Home page only. Scope to the home page: its rise and stagger timings differ. */
+html { scroll-behavior: smooth; }
+.rv-dotted-bg {
+  background-image: radial-gradient(#C3C8C0 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+@keyframes rv-rise-fade {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rv-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+.rv-rise { animation: rv-rise-fade 1050ms cubic-bezier(0.2, 0, 0, 1) both; }
+.rv-stagger-1 { animation-delay: 0ms; }
+.rv-stagger-2 { animation-delay: 180ms; }
+.rv-stagger-3 { animation-delay: 360ms; }
+.rv-float-1 { animation: rv-float 4.8s ease-in-out infinite; }
+.rv-float-2 { animation: rv-float 5.6s ease-in-out 0.8s infinite; }
+.rv-reveal {
+  transition: transform 700ms cubic-bezier(0.2, 0, 0, 1);
+}
+.rv-reveal.is-visible {
+  transform: translateY(0);
+}
+#feature-preview {
+  transition: opacity 340ms ease-out, transform 340ms ease-out;
+}
+#feature-preview.is-switching {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@keyframes rv-drawer-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+#public-nav-drawer { animation: rv-drawer-slide 200ms cubic-bezier(0.2, 0, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #public-nav-drawer { animation: none !important; }
+  .rv-rise, .rv-float-1, .rv-float-2 { animation: none !important; transform: none !important; opacity: 1 !important; }
+  .rv-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  #feature-preview { transition: none !important; }
+}
+  

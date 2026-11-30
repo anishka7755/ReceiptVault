@@ -1,0 +1,118 @@
+          <article class="rv-review-card bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center rounded-full bg-review-badge text-on-review-badge px-gutter-md py-gutter-xs font-label text-label-sm">Missing date</span>
+              <span class="font-title text-title-lg text-on-card tabular-nums">₹1,250</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-md text-on-card">Metro Bookstore · Education</h2>
+              <p class="font-body text-body-lg text-on-surface-variant">No date was given. Choose the date to record it.</p>
+            </div>
+            <footer class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="rv-resolve-btn inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg hover:opacity-90">
+                <span>Choose date</span>
+              </button>
+              <button type="button" class="rv-resolve-btn inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg hover:bg-surface-container">
+                <span>Discard</span>
+              </button>
+            </footer>
+          </article>
+          <!-- Card 2: Unclear amount -->
+          <article class="rv-review-card bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center rounded-full bg-review-badge text-on-review-badge px-gutter-md py-gutter-xs font-label text-label-sm">Unclear amount</span>
+              <span class="font-title text-title-lg text-on-card tabular-nums">₹12,000</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-md text-on-card">House Rent · Bills · 25 Nov</h2>
+              <p class="font-body text-body-lg text-on-surface-variant">You typed &#34;paid rent today&#34; without a figure. Confirm your usual ₹12,000 or discard.</p>
+            </div>
+            <footer class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="rv-resolve-btn inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg hover:opacity-90">
+                <span>Confirm ₹12,000</span>
+              </button>
+              <button type="button" class="rv-resolve-btn inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg hover:bg-surface-container">
+                <span>Discard</span>
+              </button>
+            </footer>
+          </article>
+          <!-- Card 3: Possible duplicate -->
+          <article class="rv-review-card bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center rounded-full bg-review-badge text-on-review-badge px-gutter-md py-gutter-xs font-label text-label-sm">Possible duplicate</span>
+              <span class="font-title text-title-lg text-on-card tabular-nums">₹450</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-md text-on-card">Tiffin House · Food · 26 Nov</h2>
+              <p class="font-body text-body-lg text-on-surface-variant">Matches another ₹450 entry at Tiffin House on the same evening.</p>
+            </div>
+            <footer class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="rv-resolve-btn inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg hover:opacity-90">
+                <span>Keep both</span>
+              </button>
+              <button type="button" class="rv-resolve-btn inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg hover:bg-surface-container">
+                <span>Discard</span>
+              </button>
+            </footer>
+          </article>
+        </section>
+        <!-- "All clear" Empty State (shown when queue is cleared, plus static preview below) -->
+        <section id="all-clear-state" class="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <div class="w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs max-w-md">
+            <h2 class="font-headline text-title-lg text-on-card">All clear</h2>
+            <p class="font-body text-body-lg text-on-surface-variant">
+              Nothing is waiting for your review.
+            </p>
+          </div>
+          <a href="../all-expenses/AllExpenses.html" class="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90">
+            <span>View all expenses</span>
+          </a>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var remaining = 3;
+      document.querySelectorAll('.rv-resolve-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var card = btn.closest('.rv-review-card');
+          if (card) {
+            card.remove();
+            remaining = Math.max(0, remaining - 1);
+            var badge = document.querySelector('#sidebar-review-count span');
+            if (badge) badge.textContent = String(remaining);
+          }
+        });
+      });
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('mobile-sidebar-backdrop');
+      var closeBtn = document.getElementById('mobile-sidebar-close');
+      var icon = document.getElementById('mobile-menu-icon');
+      function setSidebarOpen(open) {
+        if (!sidebar || !backdrop || !toggle) return;
+        sidebar.classList.toggle('hidden', !open);
+        sidebar.classList.toggle('flex', open);
+        backdrop.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+        if (icon) icon.textContent = open ? 'close' : 'menu';
+      }
+      if (toggle && sidebar) {
+        toggle.addEventListener('click', function () {
+          var isOpen = !sidebar.classList.contains('hidden');
+          setSidebarOpen(!isOpen);
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', function () { setSidebarOpen(false); });
+      }
+    })();
+  </script>
+</body></html>
