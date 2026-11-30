@@ -5,3 +5,4 @@ Answer order: Problem, Constraint, Decision, Trade-off, Result. Results come onl
 
 | Chunk | File | Topic |
 |---|---|---|
+| C01 | [C01.md](interview/C01.md) | Workspaces, DB pool/migrations, Vite proxy, Playwright responsive gate |
