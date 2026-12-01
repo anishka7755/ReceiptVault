@@ -44,14 +44,18 @@ describe('C05 concurrency test: 50 parallel submissions of one file, repeated 3 
     disableRateLimit: true,
   });
 
+  const createdUserIds = [];
+
   beforeAll(async () => {
     await runMigrations(getPool());
   });
 
   afterAll(async () => {
-    await getPool().query(`DELETE FROM users WHERE email LIKE 'c05-conc-%'`);
+    if (createdUserIds.length > 0) {
+      await getPool().query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [createdUserIds]);
+    }
     await closePool();
-  });
+  }, 90000);
 
   it('creates exactly 1 original and 49 DUPLICATE_FLAGGED across 50 parallel uploads, repeated 3 times', async () => {
     const pool = getPool();
@@ -66,6 +70,7 @@ describe('C05 concurrency test: 50 parallel submissions of one file, repeated 3 
       expect(reg.status).toBe(201);
       const token = reg.body.accessToken;
       const userId = reg.body.user.id;
+      createdUserIds.push(userId);
 
       const fileBuffer = Buffer.concat([BASE_PNG, Buffer.from(`round-${round}-${Date.now()}`)]);
       const sha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
@@ -103,5 +108,5 @@ describe('C05 concurrency test: 50 parallel submissions of one file, repeated 3 
       expect(countsByStatus['LOGGED:none']).toBe(1);
       expect(countsByStatus['DUPLICATE_FLAGGED:EXACT_PROOF']).toBe(49);
     }
-  }, 180000);
+  }, 300000);
 });

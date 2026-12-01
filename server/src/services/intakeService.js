@@ -14,16 +14,14 @@ import {
 import { buildReply } from './replyBuilder.js';
 
 async function loadUserIntakeContext(pool, userId) {
-  const userRes = await pool.query(
-    `SELECT timezone, currency FROM users WHERE id = $1`,
-    [userId],
-  );
+  const [userRes, catRes] = await Promise.all([
+    pool.query(`SELECT timezone, currency FROM users WHERE id = $1`, [userId]),
+    pool.query(
+      `SELECT id, name, color FROM categories WHERE user_id = $1 ORDER BY created_at ASC`,
+      [userId],
+    ),
+  ]);
   const userMeta = userRes.rows[0] || { timezone: 'Asia/Kolkata', currency: 'INR' };
-
-  const catRes = await pool.query(
-    `SELECT id, name, color FROM categories WHERE user_id = $1 ORDER BY created_at ASC`,
-    [userId],
-  );
   return { userMeta, userCategories: catRes.rows };
 }
 
