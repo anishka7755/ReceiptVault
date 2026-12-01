@@ -19,13 +19,17 @@ export function notFoundHandler(_req, res) {
 
 export function errorHandler(err, _req, res, _next) {
   if (err instanceof AppError) {
-    return res.status(err.status).json({
+    const payload = {
       error: {
         code: err.code,
         message: err.message,
         fields: err.fields ?? {},
       },
-    });
+    };
+    if (err.fields?.duplicateOf) {
+      payload.duplicateOf = err.fields.duplicateOf;
+    }
+    return res.status(err.status).json(payload);
   }
 
   return res.status(500).json({

@@ -11,21 +11,24 @@ Plan:
 - **C01 — Scaffold, tooling and database:** Monorepo workspaces (`client`, `server`), Vite 8 + React 19 + Tailwind CSS 3.4 (`docs/design/tailwind.config.js`), self-hosted Figtree & Material Symbols, React Router 7, Express 5 + pg 8 pool + migration runner (`docs/schema.sql`), `GET /api/health` reading DB, ESLint 9, Vitest + supertest, `npm run design:preview`, and Playwright responsive test (`320px`–`1440px`).
 - **C02 — Auth, app shell, categories and budgets:** JWT access token (15m, in-memory) + rotating SHA-256 `httpOnly` refresh cookie (`rv_refresh` on `/api/auth`), `register`/`login`/`refresh`/`logout`/`me`, 6 seeded default categories (`Food`, `Transport`, `Shopping`, `Bills`, `Education`, `Other`), categories CRUD, budgets `GET`/`PUT` (upsert)/`DELETE`, `AuthPage` (`/signin`, `/signup`) matching `sign_in_sign_up.1of1.html`, `AppShell` (sidebar + mobile drawer with focus trap & Escape) matching `dashboard.1of4.html`, and `motion.css` app animations.
 - **C03 — AI extraction, validation and dates (CORE):** Zod `Extraction` strictObject schema, prompt `v1` with 6 few-shot examples, Gemini (`@google/genai`) and Groq (text-only fallback) providers, `llmClient` (timeout, 1 retry on timeout/5xx/network, no retry on 429/invalid output, image-fallback exclusion, `provider`/`model`/`prompt_version`/`latency_ms` metadata), deterministic test fakes, and pure `server/src/rules/` modules (merchant key, `chrono.en.GB` timezone-safe date & `time_hint` resolution, amount grounding & bounds, currency mismatch, category matching, priority-ordered `evaluateIntakeRules`).
+- **C04 — Text intake, replies, review actions:** `POST /api/intake/text` and `/api/intake/voice` with per-user `intakeRateLimiter`, `replyBuilder.js` (fixed server templates for `logged`, `question`, `duplicate`, `held`, one-question-at-a-time chips), `intakeService.js` (LLM extraction + `evaluateIntakeRules` + advisory-locked near-duplicate check + `expense_events`), `expenseService.js` and `routes/expenses.js` (`GET /review`, `GET /:id`, `PATCH /:id`, `POST /:id/answer`, `POST /:id/resolve`, `DELETE /:id`), and `createApp({ llmClient })` injection for deterministic tests.
 
 ## Decisions and why
-- Kept `llmClient` decoupled from providers via `createLlmClient({ primary, fallback, timeoutMs })` so unit tests inject deterministic fakes without network or API keys.
-- Used `Intl.DateTimeFormat` (`en-CA`) + `Date.UTC` calendar math in `server/src/rules/date.js` so `expense_date` never shifts across UTC midnight or host DST.
-- Nullified `amount` on `CURRENCY_MISMATCH`, `INVALID_AMOUNT`, and `UNGROUNDED_AMOUNT` in `evaluateIntakeRules` while keeping the raw value in `extraction`.
-- (C02) Parsed `rv_refresh` cookie in `authService.js`, formatted `budgets.month` via `to_char`, validated budget limits with `BigInt` paise, deduplicated client 401 refreshes, and kept mobile touch targets >=44px.
+- Used `pg_advisory_xact_lock(hashtextextended(user_id, 0))` in `intakeService` and `expenseService` so near-duplicate checks and state transitions serialize per user.
+- Injected `llmClient` via `createApp({ llmClient })` so integration tests run against `createFakeProvider` without network or API keys.
+- Used `ipKeyGenerator(req.ip)` fallback in `intakeRateLimiter` to satisfy `express-rate-limit` IPv6 validation.
+- Kept `expense_date` formatted with `to_char(expense_date, 'YYYY-MM-DD')` in SQL so `pg` never converts `DATE` through JS `Date`/UTC.
+- (C03) Decoupled `llmClient` via `createLlmClient`, used `Intl.DateTimeFormat` + `Date.UTC` calendar math, and nullified `amount` on currency/bounds/grounding failures.
 
 ## Files changed
-- `server/src/llm/schema.js`, `server/src/llm/prompts/v1.js`, `server/src/llm/providers/gemini.js`, `server/src/llm/providers/groq.js`, `server/src/llm/llmClient.js`, `server/src/llm/fakeLlm.js`
-- `server/src/rules/merchant.js`, `server/src/rules/date.js`, `server/src/rules/amount.js`, `server/src/rules/currency.js`, `server/src/rules/category.js`, `server/src/rules/status.js`
-- `server/test/llm.test.js`, `server/test/rules.test.js`
-- `docs/PHASES.md`, `docs/PROGRESS.md`, `docs/interview/C03.md`, `docs/INTERVIEW_NOTES.md`
+- `server/src/app.js`, `server/src/middleware/errors.js`, `server/src/middleware/rateLimit.js`
+- `server/src/services/replyBuilder.js`, `server/src/services/intakeService.js`, `server/src/services/expenseService.js`
+- `server/src/routes/intake.js`, `server/src/routes/expenses.js`
+- `server/test/intake_expenses.test.js`
+- `docs/PHASES.md`, `docs/PROGRESS.md`, `docs/interview/C04.md`, `docs/INTERVIEW_NOTES.md`
 
 ## Tests and results
-- `npm test -- --hookTimeout=30000`: `5 passed (5)`, `40 passed (40)` (`llm.test.js`: 10, `rules.test.js`: 18, `health.test.js`: 4, `auth.test.js`: 5, `categories_budgets.test.js`: 3).
+- `npm test -- --hookTimeout=30000`: `6 passed (6)`, `46 passed (46)` (`llm.test.js`: 10, `rules.test.js`: 18, `health.test.js`: 4, `auth.test.js`: 5, `categories_budgets.test.js`: 3, `intake_expenses.test.js`: 6).
 - `npm run lint`: exited 0 (`eslint .`).
 - **Manual check pending user confirmation (from C02):** Open `npm run dev`, sign up at `/signup`, verify redirect to `/app` and mobile drawer/sign-out flow.
 
@@ -47,7 +50,7 @@ None.
 - `npm run lint` — runs ESLint across all workspaces.
 
 ## Next chunk
-C04 — Text intake, replies, review actions
+C05 — Receipt upload, duplicates, concurrency test (CORE)
 
 ## Open questions
 None.

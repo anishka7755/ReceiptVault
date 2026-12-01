@@ -1,0 +1,113 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireAuth } from '../middleware/auth.js';
+import { assertUuid, parseBody } from '../middleware/validate.js';
+import {
+  answerExpense,
+  deleteExpense,
+  editExpense,
+  getExpense,
+  listReviewExpenses,
+  resolveExpense,
+} from '../services/expenseService.js';
+
+const router = Router();
+router.use(requireAuth);
+
+const patchSchema = z.object({
+  amount: z.union([z.number(), z.string(), z.null()]).optional(),
+  merchant: z.string().max(120).nullable().optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  expenseDate: z.string().nullable().optional(),
+  expenseTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, 'Time must be HH:MM.')
+    .nullable()
+    .optional(),
+  note: z.string().max(500).nullable().optional(),
+});
+
+const answerSchema = z.object({
+  field: z.enum(['amount', 'date', 'confirm_amount']),
+  value: z.union([z.string(), z.number()]),
+});
+
+const resolveSchema = z.object({
+  action: z.enum(['log', 'keep_both', 'discard']),
+  fields: z
+    .object({
+      amount: z.union([z.number(), z.string()]).optional(),
+      expenseDate: z.string().optional(),
+      merchant: z.string().max(120).nullable().optional(),
+      categoryId: z.string().uuid().nullable().optional(),
+      note: z.string().max(500).nullable().optional(),
+      confirmOldDate: z.boolean().optional(),
+      confirmReceipt: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+// Register /review before /:id so 'review' is not matched as an id
+router.get('/review', async (req, res, next) => {
+  try {
+    const result = await listReviewExpenses(req.user.id);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id', async (req, res, next) => {
+  try {
+    const expenseId = assertUuid(req.params.id, 'Expense');
+    const result = await getExpense(req.user.id, expenseId);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id', async (req, res, next) => {
+  try {
+    const expenseId = assertUuid(req.params.id, 'Expense');
+    const input = parseBody(patchSchema, req.body);
+    const result = await editExpense(req.user.id, expenseId, input);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/answer', async (req, res, next) => {
+  try {
+    const expenseId = assertUuid(req.params.id, 'Expense');
+    const input = parseBody(answerSchema, req.body);
+    const reply = await answerExpense(req.user.id, expenseId, input);
+    res.status(200).json(reply);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/resolve', async (req, res, next) => {
+  try {
+    const expenseId = assertUuid(req.params.id, 'Expense');
+    const input = parseBody(resolveSchema, req.body);
+    const result = await resolveExpense(req.user.id, expenseId, input);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const expenseId = assertUuid(req.params.id, 'Expense');
+    await deleteExpense(req.user.id, expenseId);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

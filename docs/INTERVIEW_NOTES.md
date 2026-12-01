@@ -8,3 +8,4 @@ Answer order: Problem, Constraint, Decision, Trade-off, Result. Results come onl
 | C01 | [C01.md](interview/C01.md) | Workspaces, DB pool/migrations, Vite proxy, Playwright responsive gate |
 | C02 | [C02.md](interview/C02.md) | JWT + rotating refresh cookie, composite FK isolation, auth & app shell UI |
 | C03 | [C03.md](interview/C03.md) | AI trust boundary, Zod gate, retry/fallback policy, en.GB date & grounding rules |
+| C04 | [C04.md](interview/C04.md) | Text/voice intake pipeline, fixed server replies, answer/resolve state machine, advisory lock |

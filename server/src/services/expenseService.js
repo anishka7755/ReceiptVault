@@ -1,0 +1,854 @@
+import { getPool } from '../db/pool.js';
+import { AppError } from '../middleware/errors.js';
+import { isInvalidAmount } from '../rules/amount.js';
+import { getZonedParts, resolveDate } from '../rules/date.js';
+import { normalizeMerchantKey } from '../rules/merchant.js';
+import { buildReply } from './replyBuilder.js';
+
+export const EXPENSE_SELECT_COLS = `
+  e.id,
+  e.amount,
+  e.currency,
+  e.merchant,
+  e.merchant_key,
+  e.category_id,
+  c.name AS category_name,
+  c.color AS category_color,
+  e.category_source,
+  e.note,
+  to_char(e.expense_date, 'YYYY-MM-DD') AS expense_date,
+  to_char(e.expense_time, 'HH24:MI') AS expense_time,
+  e.logged_at,
+  e.source,
+  e.has_proof,
+  e.status,
+  e.review_reason,
+  e.review_reasons,
+  e.duplicate_of,
+  e.dup_override,
+  e.updated_at
+`;
+
+export function formatExpense(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    amount: row.amount ?? null,
+    currency: row.currency,
+    merchant: row.merchant ?? null,
+    category: row.category_id
+      ? {
+          id: row.category_id,
+          name: row.category_name,
+          color: row.category_color ?? null,
+        }
+      : null,
+    categorySource: row.category_source ?? null,
+    note: row.note ?? null,
+    expenseDate: row.expense_date ?? null,
+    expenseTime: row.expense_time ?? null,
+    loggedAt: row.logged_at,
+    source: row.source,
+    hasProof: Boolean(row.has_proof),
+    status: row.status,
+    reviewReason: row.review_reason ?? null,
+    reviewReasons: Array.isArray(row.review_reasons) ? row.review_reasons : [],
+    duplicateOf: row.duplicate_of ?? null,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function acquireUserLock(client, userId) {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
+}
+
+export async function insertExpenseEvent(client, { expenseId, userId, event, detail = null }) {
+  await client.query(
+    `INSERT INTO expense_events (expense_id, user_id, event, detail)
+     VALUES ($1, $2, $3, $4)`,
+    [expenseId, userId, event, detail ? JSON.stringify(detail) : null],
+  );
+}
+
+export async function findNearDuplicate(
+  client,
+  { userId, excludeId = null, merchantKey, amount, expenseDate, sameDayOnly = false },
+) {
+  if (!merchantKey || amount == null || !expenseDate) {
+    return null;
+  }
+  const dayWindow = sameDayOnly ? 0 : 1;
+  const res = await client.query(
+    `SELECT ${EXPENSE_SELECT_COLS}
+     FROM expenses e
+     LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
+     WHERE e.user_id = $1
+       AND ($2::uuid IS NULL OR e.id <> $2)
+       AND e.status <> 'DUPLICATE_FLAGGED'
+       AND e.merchant_key = $3
+       AND e.amount = $4::numeric(12,2)
+       AND e.expense_date BETWEEN ($5::date - $6::int) AND ($5::date + $6::int)
+     ORDER BY e.logged_at ASC
+     LIMIT 1`,
+    [userId, excludeId, merchantKey, String(amount), expenseDate, dayWindow],
+  );
+  return res.rows[0] ? formatExpense(res.rows[0]) : null;
+}
+
+async function fetchExpenseRow(client, userId, expenseId) {
+  const res = await client.query(
+    `SELECT ${EXPENSE_SELECT_COLS}, e.extraction
+     FROM expenses e
+     LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
+     WHERE e.id = $1 AND e.user_id = $2`,
+    [expenseId, userId],
+  );
+  return res.rows[0] || null;
+}
+
+async function fetchUserMeta(client, userId) {
+  const res = await client.query(
+    `SELECT timezone, currency FROM users WHERE id = $1`,
+    [userId],
+  );
+  return res.rows[0] || { timezone: 'Asia/Kolkata', currency: 'INR' };
+}
+
+async function assertCategoryOwned(client, userId, categoryId) {
+  if (categoryId == null) return null;
+  const res = await client.query(
+    `SELECT id, name, color FROM categories WHERE id = $1 AND user_id = $2`,
+    [categoryId, userId],
+  );
+  if (res.rowCount === 0) {
+    throw new AppError(400, 'VALIDATION', 'Category not found.', {
+      categoryId: 'Category not found.',
+    });
+  }
+  return res.rows[0];
+}
+
+function parseUserAmountInput(raw) {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? raw : null;
+  }
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/[₹,\s]/g, '').toLowerCase();
+  if (!cleaned) return null;
+
+  const match = cleaned.match(/^(-?\d+(?:\.\d+)?)(k)?$/);
+  if (!match) return null;
+  const num = Number(match[1]) * (match[2] ? 1000 : 1);
+  return Number.isFinite(num) ? num : null;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function addDaysYmd(ymd, deltaDays) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+function subtractYearsYmd(ymd, years) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y - years, m - 1, d));
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+function validateDirectDate(ymd, { timezone = 'Asia/Kolkata', allowOld = false } = {}) {
+  if (typeof ymd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+    return { ok: false, reason: 'MISSING_DATE' };
+  }
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) {
+    return { ok: false, reason: 'MISSING_DATE' };
+  }
+  const ref = getZonedParts(new Date(), timezone);
+  const todayYmd = `${ref.year}-${pad2(ref.month)}-${pad2(ref.day)}`;
+  const maxFuture = addDaysYmd(todayYmd, 1);
+  const minPast = subtractYearsYmd(todayYmd, 5);
+
+  if (ymd > maxFuture) {
+    return { ok: false, reason: 'SUSPICIOUS_DATE' };
+  }
+  if (!allowOld && ymd < minPast) {
+    return { ok: false, reason: 'SUSPICIOUS_DATE' };
+  }
+  return { ok: true, expenseDate: ymd };
+}
+
+function resolveUserDateInput(value, { loggedAt, timezone, allowOld = false } = {}) {
+  const str = String(value ?? '').trim();
+  if (!str) return { ok: false, reason: 'MISSING_DATE' };
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return validateDirectDate(str, { timezone, allowOld });
+  }
+
+  const res = resolveDate({
+    dateText: str,
+    note: str,
+    source: 'text',
+    loggedAt,
+    timezone,
+  });
+  if (res.reason) {
+    if (allowOld && res.reason === 'SUSPICIOUS_DATE' && res.expenseDate) {
+      return validateDirectDate(res.expenseDate, { timezone, allowOld: true });
+    }
+    return { ok: false, reason: res.reason };
+  }
+  return { ok: true, expenseDate: res.expenseDate };
+}
+
+function clearAiReasonsIfCoreValid(reasons, amount, expenseDate) {
+  if (amount != null && expenseDate != null) {
+    return reasons.filter((r) => r !== 'AI_UNAVAILABLE' && r !== 'INVALID_OUTPUT');
+  }
+  return reasons;
+}
+
+export async function listReviewExpenses(userId) {
+  const pool = getPool();
+  const res = await pool.query(
+    `SELECT ${EXPENSE_SELECT_COLS}
+     FROM expenses e
+     LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
+     WHERE e.user_id = $1 AND e.status <> 'LOGGED'
+     ORDER BY e.logged_at DESC`,
+    [userId],
+  );
+  const items = res.rows.map(formatExpense);
+  return { items, count: items.length };
+}
+
+export async function getExpense(userId, expenseId) {
+  const pool = getPool();
+  const row = await fetchExpenseRow(pool, userId, expenseId);
+  if (!row) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+  }
+
+  const eventsRes = await pool.query(
+    `SELECT id, event, detail, created_at
+     FROM expense_events
+     WHERE expense_id = $1 AND user_id = $2
+     ORDER BY created_at ASC, id ASC`,
+    [expenseId, userId],
+  );
+
+  let duplicateOf = null;
+  if (row.duplicate_of) {
+    const dupRow = await fetchExpenseRow(pool, userId, row.duplicate_of);
+    duplicateOf = formatExpense(dupRow);
+  }
+
+  return {
+    expense: formatExpense(row),
+    events: eventsRes.rows.map((ev) => ({
+      id: ev.id,
+      event: ev.event,
+      detail: ev.detail ?? null,
+      createdAt: ev.created_at,
+    })),
+    duplicateOf,
+  };
+}
+
+export async function editExpense(userId, expenseId, patch) {
+  const pool = getPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    await acquireUserLock(client, userId);
+
+    const existing = await fetchExpenseRow(client, userId, expenseId);
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+    }
+
+    const userMeta = await fetchUserMeta(client, userId);
+    const maxAmount = Number(process.env.MAX_AMOUNT || 1000000);
+
+    let nextAmount = existing.amount !== null ? Number(existing.amount) : null;
+    let nextMerchant = existing.merchant;
+    let nextMerchantKey = existing.merchant_key;
+    let nextCategoryId = existing.category_id;
+    let nextCategorySource = existing.category_source;
+    let nextExpenseDate = existing.expense_date;
+    let nextExpenseTime = existing.expense_time;
+    let nextNote = existing.note;
+
+    let reasons = Array.isArray(existing.review_reasons) ? [...existing.review_reasons] : [];
+
+    if (patch.amount !== undefined) {
+      if (patch.amount === null) {
+        if (existing.status === 'LOGGED') {
+          throw new AppError(400, 'VALIDATION', 'Amount is required for a logged expense.', {
+            amount: 'Amount is required.',
+          });
+        }
+        nextAmount = null;
+        reasons = reasons.filter(
+          (r) => r !== 'INVALID_AMOUNT' && r !== 'UNGROUNDED_AMOUNT' && r !== 'CURRENCY_MISMATCH',
+        );
+        if (!reasons.includes('MISSING_AMOUNT')) reasons.push('MISSING_AMOUNT');
+      } else {
+        const parsed = parseUserAmountInput(patch.amount);
+        if (parsed == null || isInvalidAmount(parsed, maxAmount)) {
+          throw new AppError(
+            400,
+            'VALIDATION',
+            'An amount must be above zero and within the limit.',
+            { amount: 'An amount must be above zero and within the limit.' },
+          );
+        }
+        nextAmount = parsed;
+        reasons = reasons.filter(
+          (r) =>
+            r !== 'MISSING_AMOUNT' &&
+            r !== 'INVALID_AMOUNT' &&
+            r !== 'UNGROUNDED_AMOUNT' &&
+            r !== 'CURRENCY_MISMATCH',
+        );
+      }
+    }
+
+    if (patch.expenseDate !== undefined) {
+      if (patch.expenseDate === null) {
+        if (existing.status === 'LOGGED') {
+          throw new AppError(400, 'VALIDATION', 'Date is required for a logged expense.', {
+            expenseDate: 'Date is required.',
+          });
+        }
+        nextExpenseDate = null;
+        reasons = reasons.filter((r) => r !== 'SUSPICIOUS_DATE');
+        if (!reasons.includes('MISSING_DATE')) reasons.push('MISSING_DATE');
+      } else {
+        const dateRes = validateDirectDate(patch.expenseDate, {
+          timezone: userMeta.timezone,
+          allowOld: false,
+        });
+        if (!dateRes.ok) {
+          const msg =
+            dateRes.reason === 'SUSPICIOUS_DATE'
+              ? 'That date looks wrong.'
+              : 'Please enter a valid date (YYYY-MM-DD).';
+          throw new AppError(400, 'VALIDATION', msg, { expenseDate: msg });
+        }
+        nextExpenseDate = dateRes.expenseDate;
+        reasons = reasons.filter((r) => r !== 'MISSING_DATE' && r !== 'SUSPICIOUS_DATE');
+      }
+    }
+
+    if (patch.expenseTime !== undefined) {
+      nextExpenseTime = patch.expenseTime;
+    }
+
+    if (patch.merchant !== undefined) {
+      nextMerchant = patch.merchant ? patch.merchant.trim() : null;
+      nextMerchantKey = normalizeMerchantKey(nextMerchant);
+    }
+
+    if (patch.categoryId !== undefined) {
+      if (patch.categoryId === null) {
+        nextCategoryId = null;
+        nextCategorySource = null;
+      } else {
+        await assertCategoryOwned(client, userId, patch.categoryId);
+        nextCategoryId = patch.categoryId;
+        nextCategorySource = 'user';
+      }
+    }
+
+    if (patch.note !== undefined) {
+      nextNote = patch.note ? patch.note.trim() : null;
+    }
+
+    reasons = clearAiReasonsIfCoreValid(reasons, nextAmount, nextExpenseDate);
+
+    let nextStatus = existing.status;
+    let nextDuplicateOf = existing.duplicate_of;
+
+    if (existing.status === 'DUPLICATE_FLAGGED') {
+      // Keep DUPLICATE_FLAGGED until keep_both or discard
+      nextStatus = 'DUPLICATE_FLAGGED';
+    } else if (existing.status === 'LOGGED') {
+      // Editing an already LOGGED row validates fields but does not run near-duplicate check
+      nextStatus = 'LOGGED';
+      reasons = [];
+    } else if (reasons.length === 0 && nextAmount != null && nextExpenseDate != null) {
+      nextStatus = 'LOGGED';
+      nextDuplicateOf = null;
+    } else {
+      nextStatus = 'NEEDS_REVIEW';
+    }
+
+    const nextReviewReason = reasons[0] ?? null;
+
+    await client.query(
+      `UPDATE expenses
+       SET amount = $1,
+           merchant = $2,
+           merchant_key = $3,
+           category_id = $4,
+           category_source = $5,
+           expense_date = $6,
+           expense_time = $7,
+           note = $8,
+           status = $9,
+           review_reason = $10,
+           review_reasons = $11,
+           duplicate_of = $12,
+           updated_at = now()
+       WHERE id = $13 AND user_id = $14`,
+      [
+        nextAmount != null ? nextAmount.toFixed(2) : null,
+        nextMerchant,
+        nextMerchantKey,
+        nextCategoryId,
+        nextCategorySource,
+        nextExpenseDate,
+        nextExpenseTime,
+        nextNote,
+        nextStatus,
+        nextReviewReason,
+        reasons,
+        nextDuplicateOf,
+        expenseId,
+        userId,
+      ],
+    );
+
+    await insertExpenseEvent(client, {
+      expenseId,
+      userId,
+      event: 'edited',
+      detail: { fields: Object.keys(patch) },
+    });
+
+    const updatedRow = await fetchExpenseRow(client, userId, expenseId);
+    await client.query('COMMIT');
+
+    return { expense: formatExpense(updatedRow) };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function answerExpense(userId, expenseId, { field, value }) {
+  const pool = getPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    await acquireUserLock(client, userId);
+
+    const existing = await fetchExpenseRow(client, userId, expenseId);
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+    }
+
+    const userMeta = await fetchUserMeta(client, userId);
+    const maxAmount = Number(process.env.MAX_AMOUNT || 1000000);
+    const strVal = String(value ?? '').trim();
+
+    if (strVal.toLowerCase() === 'later') {
+      await insertExpenseEvent(client, {
+        expenseId,
+        userId,
+        event: 'deferred',
+        detail: { field },
+      });
+      await client.query('COMMIT');
+      return buildReply({
+        expense: formatExpense(existing),
+        rawExtraction: existing.extraction,
+        timezone: userMeta.timezone,
+        overrideHeldMessage: 'Saved in Review.',
+      });
+    }
+
+    let nextAmount = existing.amount !== null ? Number(existing.amount) : null;
+    let nextExpenseDate = existing.expense_date;
+    let reasons = Array.isArray(existing.review_reasons) ? [...existing.review_reasons] : [];
+    let unreadableMessage = null;
+
+    if (field === 'amount' || field === 'confirm_amount') {
+      const parsed = parseUserAmountInput(strVal);
+      if (parsed == null) {
+        unreadableMessage = 'I could not read that amount. Saved in Review.';
+      } else if (isInvalidAmount(parsed, maxAmount)) {
+        nextAmount = null;
+        reasons = reasons.filter((r) => r !== 'MISSING_AMOUNT' && r !== 'UNGROUNDED_AMOUNT');
+        if (!reasons.includes('INVALID_AMOUNT')) reasons.unshift('INVALID_AMOUNT');
+      } else {
+        nextAmount = parsed;
+        reasons = reasons.filter(
+          (r) =>
+            r !== 'MISSING_AMOUNT' &&
+            r !== 'UNGROUNDED_AMOUNT' &&
+            r !== 'INVALID_AMOUNT' &&
+            r !== 'CURRENCY_MISMATCH',
+        );
+      }
+    } else if (field === 'date') {
+      const dateRes = resolveUserDateInput(strVal, {
+        loggedAt: existing.logged_at,
+        timezone: userMeta.timezone,
+        allowOld: false,
+      });
+      if (!dateRes.ok) {
+        if (dateRes.reason === 'SUSPICIOUS_DATE') {
+          nextExpenseDate = null;
+          reasons = reasons.filter((r) => r !== 'MISSING_DATE');
+          if (!reasons.includes('SUSPICIOUS_DATE')) reasons.push('SUSPICIOUS_DATE');
+        } else {
+          unreadableMessage = 'I could not read that date. Saved in Review.';
+        }
+      } else {
+        nextExpenseDate = dateRes.expenseDate;
+        reasons = reasons.filter((r) => r !== 'MISSING_DATE' && r !== 'SUSPICIOUS_DATE');
+      }
+    }
+
+    if (unreadableMessage) {
+      await insertExpenseEvent(client, {
+        expenseId,
+        userId,
+        event: 'answer_unreadable',
+        detail: { field, value: strVal },
+      });
+      await client.query('COMMIT');
+      return buildReply({
+        expense: formatExpense(existing),
+        rawExtraction: existing.extraction,
+        timezone: userMeta.timezone,
+        overrideHeldMessage: unreadableMessage,
+      });
+    }
+
+    reasons = clearAiReasonsIfCoreValid(reasons, nextAmount, nextExpenseDate);
+
+    let nextStatus = existing.status;
+    let nextDuplicateOf = existing.duplicate_of;
+    let duplicateOfObj = null;
+
+    if (existing.status === 'DUPLICATE_FLAGGED') {
+      nextStatus = 'DUPLICATE_FLAGGED';
+      if (existing.duplicate_of) {
+        duplicateOfObj = formatExpense(await fetchExpenseRow(client, userId, existing.duplicate_of));
+      }
+    } else if (reasons.length === 0 && nextAmount != null && nextExpenseDate != null) {
+      const nearDup = await findNearDuplicate(client, {
+        userId,
+        excludeId: expenseId,
+        merchantKey: existing.merchant_key,
+        amount: nextAmount.toFixed(2),
+        expenseDate: nextExpenseDate,
+      });
+      if (nearDup) {
+        nextStatus = 'DUPLICATE_FLAGGED';
+        nextDuplicateOf = nearDup.id;
+        duplicateOfObj = nearDup;
+        reasons = ['NEAR_DUPLICATE'];
+      } else {
+        nextStatus = 'LOGGED';
+        nextDuplicateOf = null;
+      }
+    } else {
+      nextStatus = 'NEEDS_REVIEW';
+      nextDuplicateOf = null;
+    }
+
+    const nextReviewReason = reasons[0] ?? null;
+
+    await client.query(
+      `UPDATE expenses
+       SET amount = $1,
+           expense_date = $2,
+           status = $3,
+           review_reason = $4,
+           review_reasons = $5,
+           duplicate_of = $6,
+           updated_at = now()
+       WHERE id = $7 AND user_id = $8`,
+      [
+        nextAmount != null ? nextAmount.toFixed(2) : null,
+        nextExpenseDate,
+        nextStatus,
+        nextReviewReason,
+        reasons,
+        nextDuplicateOf,
+        expenseId,
+        userId,
+      ],
+    );
+
+    await insertExpenseEvent(client, {
+      expenseId,
+      userId,
+      event: 'answered',
+      detail: { field, value: strVal },
+    });
+
+    const updatedRow = await fetchExpenseRow(client, userId, expenseId);
+    await client.query('COMMIT');
+
+    return buildReply({
+      expense: formatExpense(updatedRow),
+      duplicateOf: duplicateOfObj,
+      rawExtraction: existing.extraction,
+      timezone: userMeta.timezone,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function resolveExpense(userId, expenseId, { action, fields = {} }) {
+  const pool = getPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    await acquireUserLock(client, userId);
+
+    const existing = await fetchExpenseRow(client, userId, expenseId);
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+    }
+
+    if (action === 'discard') {
+      await client.query(`DELETE FROM expenses WHERE id = $1 AND user_id = $2`, [
+        expenseId,
+        userId,
+      ]);
+      await client.query('COMMIT');
+      return { expense: null };
+    }
+
+    const userMeta = await fetchUserMeta(client, userId);
+    const maxAmount = Number(process.env.MAX_AMOUNT || 1000000);
+
+    let nextAmount = existing.amount !== null ? Number(existing.amount) : null;
+    if (fields.amount !== undefined) {
+      nextAmount = parseUserAmountInput(fields.amount);
+    }
+
+    let nextExpenseDate = existing.expense_date;
+    if (fields.expenseDate !== undefined) {
+      nextExpenseDate = fields.expenseDate;
+    }
+
+    let nextMerchant = existing.merchant;
+    let nextMerchantKey = existing.merchant_key;
+    if (fields.merchant !== undefined) {
+      nextMerchant = fields.merchant ? fields.merchant.trim() : null;
+      nextMerchantKey = normalizeMerchantKey(nextMerchant);
+    }
+
+    let nextCategoryId = existing.category_id;
+    let nextCategorySource = existing.category_source;
+    if (fields.categoryId !== undefined) {
+      if (fields.categoryId === null) {
+        nextCategoryId = null;
+        nextCategorySource = null;
+      } else {
+        await assertCategoryOwned(client, userId, fields.categoryId);
+        nextCategoryId = fields.categoryId;
+        nextCategorySource = 'user';
+      }
+    }
+
+    let nextNote = existing.note;
+    if (fields.note !== undefined) {
+      nextNote = fields.note ? fields.note.trim() : null;
+    }
+
+    if (action === 'keep_both') {
+      if (existing.status !== 'DUPLICATE_FLAGGED') {
+        throw new AppError(409, 'CONFLICT', 'Only duplicate-flagged expenses can use keep_both.');
+      }
+      if (nextAmount == null || isInvalidAmount(nextAmount, maxAmount)) {
+        throw new AppError(400, 'VALIDATION', 'A valid amount is required.', {
+          amount: 'A valid amount is required.',
+        });
+      }
+      const dateCheck = validateDirectDate(nextExpenseDate, {
+        timezone: userMeta.timezone,
+        allowOld: Boolean(fields.confirmOldDate),
+      });
+      if (!dateCheck.ok) {
+        throw new AppError(400, 'VALIDATION', 'A valid date is required.', {
+          expenseDate: 'A valid date is required.',
+        });
+      }
+
+      const remainingReasons = (existing.review_reasons || []).filter(
+        (r) =>
+          r !== 'NEAR_DUPLICATE' &&
+          r !== 'EXACT_PROOF' &&
+          r !== 'AI_UNAVAILABLE' &&
+          r !== 'INVALID_OUTPUT',
+      );
+      const nextStatus = remainingReasons.length === 0 ? 'LOGGED' : 'NEEDS_REVIEW';
+
+      await client.query(
+        `UPDATE expenses
+         SET amount = $1,
+             expense_date = $2,
+             merchant = $3,
+             merchant_key = $4,
+             category_id = $5,
+             category_source = $6,
+             note = $7,
+             dup_override = true,
+             duplicate_of = NULL,
+             status = $8,
+             review_reason = $9,
+             review_reasons = $10,
+             updated_at = now()
+         WHERE id = $11 AND user_id = $12`,
+        [
+          nextAmount.toFixed(2),
+          dateCheck.expenseDate,
+          nextMerchant,
+          nextMerchantKey,
+          nextCategoryId,
+          nextCategorySource,
+          nextNote,
+          nextStatus,
+          remainingReasons[0] ?? null,
+          remainingReasons,
+          expenseId,
+          userId,
+        ],
+      );
+
+      await insertExpenseEvent(client, {
+        expenseId,
+        userId,
+        event: 'resolved_keep_both',
+      });
+
+      const updatedRow = await fetchExpenseRow(client, userId, expenseId);
+      await client.query('COMMIT');
+      return { expense: formatExpense(updatedRow) };
+    }
+
+    if (action === 'log') {
+      if (existing.status === 'DUPLICATE_FLAGGED') {
+        throw new AppError(409, 'CONFLICT', 'Duplicate expense must be resolved with keep_both or discard.');
+      }
+
+      if (nextAmount == null || isInvalidAmount(nextAmount, maxAmount)) {
+        throw new AppError(
+          400,
+          'VALIDATION',
+          'An amount must be above zero and within the limit.',
+          { amount: 'An amount must be above zero and within the limit.' },
+        );
+      }
+
+      const allowOld = Boolean(fields.confirmOldDate || fields.expenseDate);
+      const dateCheck = validateDirectDate(nextExpenseDate, {
+        timezone: userMeta.timezone,
+        allowOld,
+      });
+      if (!dateCheck.ok) {
+        const msg =
+          dateCheck.reason === 'SUSPICIOUS_DATE'
+            ? 'Date cannot be in the future.'
+            : 'A valid date (YYYY-MM-DD) is required.';
+        throw new AppError(400, 'VALIDATION', msg, { expenseDate: msg });
+      }
+
+      const existingReasons = Array.isArray(existing.review_reasons) ? existing.review_reasons : [];
+      if (existingReasons.includes('NOT_A_RECEIPT') && !fields.confirmReceipt) {
+        throw new AppError(400, 'VALIDATION', 'This entry was flagged as not a receipt.');
+      }
+
+      const nearDup = await findNearDuplicate(client, {
+        userId,
+        excludeId: expenseId,
+        merchantKey: nextMerchantKey,
+        amount: nextAmount.toFixed(2),
+        expenseDate: dateCheck.expenseDate,
+      });
+      if (nearDup) {
+        await client.query('ROLLBACK');
+        throw new AppError(409, 'CONFLICT', 'This looks like a duplicate expense.', {
+          duplicateOf: nearDup,
+        });
+      }
+
+      await client.query(
+        `UPDATE expenses
+         SET amount = $1,
+             expense_date = $2,
+             merchant = $3,
+             merchant_key = $4,
+             category_id = $5,
+             category_source = $6,
+             note = $7,
+             status = 'LOGGED',
+             review_reason = NULL,
+             review_reasons = '{}',
+             duplicate_of = NULL,
+             updated_at = now()
+         WHERE id = $8 AND user_id = $9`,
+        [
+          nextAmount.toFixed(2),
+          dateCheck.expenseDate,
+          nextMerchant,
+          nextMerchantKey,
+          nextCategoryId,
+          nextCategorySource,
+          nextNote,
+          expenseId,
+          userId,
+        ],
+      );
+
+      await insertExpenseEvent(client, {
+        expenseId,
+        userId,
+        event: 'resolved_log',
+      });
+
+      const updatedRow = await fetchExpenseRow(client, userId, expenseId);
+      await client.query('COMMIT');
+      return { expense: formatExpense(updatedRow) };
+    }
+
+    throw new AppError(400, 'VALIDATION', 'Invalid resolve action.');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function deleteExpense(userId, expenseId) {
+  const pool = getPool();
+  const res = await pool.query(
+    `DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING id`,
+    [expenseId, userId],
+  );
+  if (res.rowCount === 0) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+  }
+}
