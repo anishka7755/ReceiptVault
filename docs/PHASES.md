@@ -5,7 +5,7 @@ Tick the box only when the exit test passes. One chunk may take more than one se
 | Done | ID | CORE | Chunk |
 |---|---|---|---|
 | [x] | C01 | | Scaffold, tooling and database |
-| [ ] | C02 | | Auth, app shell, categories and budgets |
+| [x] | C02 | | Auth, app shell, categories and budgets |
 | [ ] | C03 | CORE | AI extraction, validation and dates |
 | [ ] | C04 | | Text intake, replies, review actions |
 | [ ] | C05 | CORE | Receipt upload, duplicates, concurrency test |

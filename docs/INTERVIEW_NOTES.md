@@ -6,3 +6,4 @@ Answer order: Problem, Constraint, Decision, Trade-off, Result. Results come onl
 | Chunk | File | Topic |
 |---|---|---|
 | C01 | [C01.md](interview/C01.md) | Workspaces, DB pool/migrations, Vite proxy, Playwright responsive gate |
+| C02 | [C02.md](interview/C02.md) | JWT + rotating refresh cookie, composite FK isolation, auth & app shell UI |
