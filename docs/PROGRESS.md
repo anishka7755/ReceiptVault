@@ -10,28 +10,24 @@ Plan:
 ## Completed
 - **C01 — Scaffold, tooling and database:** Monorepo workspaces (`client`, `server`), Vite 8 + React 19 + Tailwind CSS 3.4 (`docs/design/tailwind.config.js`), self-hosted Figtree & Material Symbols, React Router 7, Express 5 + pg 8 pool + migration runner (`docs/schema.sql`), `GET /api/health` reading DB, ESLint 9, Vitest + supertest, `npm run design:preview`, and Playwright responsive test (`320px`–`1440px`).
 - **C02 — Auth, app shell, categories and budgets:** JWT access token (15m, in-memory) + rotating SHA-256 `httpOnly` refresh cookie (`rv_refresh` on `/api/auth`), `register`/`login`/`refresh`/`logout`/`me`, 6 seeded default categories (`Food`, `Transport`, `Shopping`, `Bills`, `Education`, `Other`), categories CRUD, budgets `GET`/`PUT` (upsert)/`DELETE`, `AuthPage` (`/signin`, `/signup`) matching `sign_in_sign_up.1of1.html`, `AppShell` (sidebar + mobile drawer with focus trap & Escape) matching `dashboard.1of4.html`, and `motion.css` app animations.
+- **C03 — AI extraction, validation and dates (CORE):** Zod `Extraction` strictObject schema, prompt `v1` with 6 few-shot examples, Gemini (`@google/genai`) and Groq (text-only fallback) providers, `llmClient` (timeout, 1 retry on timeout/5xx/network, no retry on 429/invalid output, image-fallback exclusion, `provider`/`model`/`prompt_version`/`latency_ms` metadata), deterministic test fakes, and pure `server/src/rules/` modules (merchant key, `chrono.en.GB` timezone-safe date & `time_hint` resolution, amount grounding & bounds, currency mismatch, category matching, priority-ordered `evaluateIntakeRules`).
 
 ## Decisions and why
-- Parsed `rv_refresh` cookie in `authService.js` without adding `cookie-parser`, keeping dependencies minimal.
-- Formatted `budgets.month` via `to_char(month, 'YYYY-MM')` in SQL instead of JS `Date.toISOString()`, preventing IST-to-UTC midnight shift (`AGENTS.md` plain-date rule).
-- Validated budget limits using `BigInt` paise arithmetic from decimal strings (no floating point).
-- In `client/src/lib/api.js`, 401 responses trigger a single deduplicated `POST /api/auth/refresh` and retry the original request.
-- Adjusted mobile top-bar padding and `#switch-btn` min-width so `320px` and `375px` viewports have zero horizontal overflow and >=44px touch targets.
+- Kept `llmClient` decoupled from providers via `createLlmClient({ primary, fallback, timeoutMs })` so unit tests inject deterministic fakes without network or API keys.
+- Used `Intl.DateTimeFormat` (`en-CA`) + `Date.UTC` calendar math in `server/src/rules/date.js` so `expense_date` never shifts across UTC midnight or host DST.
+- Nullified `amount` on `CURRENCY_MISMATCH`, `INVALID_AMOUNT`, and `UNGROUNDED_AMOUNT` in `evaluateIntakeRules` while keeping the raw value in `extraction`.
+- (C02) Parsed `rv_refresh` cookie in `authService.js`, formatted `budgets.month` via `to_char`, validated budget limits with `BigInt` paise, deduplicated client 401 refreshes, and kept mobile touch targets >=44px.
 
 ## Files changed
-- `server/src/app.js`, `server/src/middleware/auth.js`, `server/src/middleware/rateLimit.js`, `server/src/middleware/validate.js`
-- `server/src/services/authService.js`, `server/src/services/categoryService.js`, `server/src/services/budgetService.js`
-- `server/src/routes/auth.js`, `server/src/routes/categories.js`, `server/src/routes/budgets.js`
-- `server/test/auth.test.js`, `server/test/categories_budgets.test.js`
-- `client/src/styles/index.css`, `client/src/styles/motion.css`, `client/src/lib/api.js`, `client/src/lib/authContext.jsx`, `client/src/components/ProtectedRoute.jsx`, `client/src/components/AppShell.jsx`, `client/src/pages/AuthPage.jsx`, `client/src/App.jsx`
-- `tests/responsive.spec.js`, `tests/motion.spec.js`
-- `docs/PHASES.md`, `docs/PROGRESS.md`, `docs/BUGLOG.md`, `docs/interview/C02.md`, `docs/INTERVIEW_NOTES.md`
+- `server/src/llm/schema.js`, `server/src/llm/prompts/v1.js`, `server/src/llm/providers/gemini.js`, `server/src/llm/providers/groq.js`, `server/src/llm/llmClient.js`, `server/src/llm/fakeLlm.js`
+- `server/src/rules/merchant.js`, `server/src/rules/date.js`, `server/src/rules/amount.js`, `server/src/rules/currency.js`, `server/src/rules/category.js`, `server/src/rules/status.js`
+- `server/test/llm.test.js`, `server/test/rules.test.js`
+- `docs/PHASES.md`, `docs/PROGRESS.md`, `docs/interview/C03.md`, `docs/INTERVIEW_NOTES.md`
 
 ## Tests and results
-- `npm test -- --hookTimeout=30000`: `3 passed (3)`, `12 passed (12)` (`health.test.js`: 4, `auth.test.js`: 5, `categories_budgets.test.js`: 3).
-- `npm run test:responsive`: `26 passed (50.0s)` across `/`, `/signin`, `/signup`, `/app` (including mobile drawer open/close at `320px`–`375px` and `MOTION.md` `rv-rise-fade` 700ms / `rv-drawer-slide` 200ms / `reducedMotion: reduce` checks).
+- `npm test -- --hookTimeout=30000`: `5 passed (5)`, `40 passed (40)` (`llm.test.js`: 10, `rules.test.js`: 18, `health.test.js`: 4, `auth.test.js`: 5, `categories_budgets.test.js`: 3).
 - `npm run lint`: exited 0 (`eslint .`).
-- **Manual check pending user confirmation:** Open `npm run dev`, sign up at `/signup`, verify redirect to `/app` and mobile drawer/sign-out flow.
+- **Manual check pending user confirmation (from C02):** Open `npm run dev`, sign up at `/signup`, verify redirect to `/app` and mobile drawer/sign-out flow.
 
 ## Known bugs
 None.
@@ -40,7 +36,7 @@ None.
 None.
 
 ## Env var names (no values)
-- `NODE_ENV`, `PORT`, `CLIENT_ORIGIN`, `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_DAYS`, `MAX_AMOUNT`
+- `NODE_ENV`, `PORT`, `CLIENT_ORIGIN`, `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_DAYS`, `MAX_AMOUNT`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `LLM_TIMEOUT_MS`
 
 ## How to run
 - `npm run dev` — starts Express API (`:4000`) and Vite client (`:5173`, proxying `/api`).
@@ -51,7 +47,7 @@ None.
 - `npm run lint` — runs ESLint across all workspaces.
 
 ## Next chunk
-C03 (CORE — requires plan approval before coding)
+C04 — Text intake, replies, review actions
 
 ## Open questions
 None.
