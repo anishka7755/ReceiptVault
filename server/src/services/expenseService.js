@@ -3,97 +3,22 @@ import { AppError } from '../middleware/errors.js';
 import { isInvalidAmount } from '../rules/amount.js';
 import { getZonedParts, resolveDate } from '../rules/date.js';
 import { normalizeMerchantKey } from '../rules/merchant.js';
+import { findExactProofDuplicateRow, findNearDuplicate } from './duplicates.js';
+import {
+  EXPENSE_SELECT_COLS,
+  acquireUserLock,
+  formatExpense,
+  insertExpenseEvent,
+} from './expenseModel.js';
 import { buildReply } from './replyBuilder.js';
 
-export const EXPENSE_SELECT_COLS = `
-  e.id,
-  e.amount,
-  e.currency,
-  e.merchant,
-  e.merchant_key,
-  e.category_id,
-  c.name AS category_name,
-  c.color AS category_color,
-  e.category_source,
-  e.note,
-  to_char(e.expense_date, 'YYYY-MM-DD') AS expense_date,
-  to_char(e.expense_time, 'HH24:MI') AS expense_time,
-  e.logged_at,
-  e.source,
-  e.has_proof,
-  e.status,
-  e.review_reason,
-  e.review_reasons,
-  e.duplicate_of,
-  e.dup_override,
-  e.updated_at
-`;
-
-export function formatExpense(row) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    amount: row.amount ?? null,
-    currency: row.currency,
-    merchant: row.merchant ?? null,
-    category: row.category_id
-      ? {
-          id: row.category_id,
-          name: row.category_name,
-          color: row.category_color ?? null,
-        }
-      : null,
-    categorySource: row.category_source ?? null,
-    note: row.note ?? null,
-    expenseDate: row.expense_date ?? null,
-    expenseTime: row.expense_time ?? null,
-    loggedAt: row.logged_at,
-    source: row.source,
-    hasProof: Boolean(row.has_proof),
-    status: row.status,
-    reviewReason: row.review_reason ?? null,
-    reviewReasons: Array.isArray(row.review_reasons) ? row.review_reasons : [],
-    duplicateOf: row.duplicate_of ?? null,
-    updatedAt: row.updated_at,
-  };
-}
-
-export async function acquireUserLock(client, userId) {
-  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
-}
-
-export async function insertExpenseEvent(client, { expenseId, userId, event, detail = null }) {
-  await client.query(
-    `INSERT INTO expense_events (expense_id, user_id, event, detail)
-     VALUES ($1, $2, $3, $4)`,
-    [expenseId, userId, event, detail ? JSON.stringify(detail) : null],
-  );
-}
-
-export async function findNearDuplicate(
-  client,
-  { userId, excludeId = null, merchantKey, amount, expenseDate, sameDayOnly = false },
-) {
-  if (!merchantKey || amount == null || !expenseDate) {
-    return null;
-  }
-  const dayWindow = sameDayOnly ? 0 : 1;
-  const res = await client.query(
-    `SELECT ${EXPENSE_SELECT_COLS}
-     FROM expenses e
-     LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
-     WHERE e.user_id = $1
-       AND ($2::uuid IS NULL OR e.id <> $2)
-       AND e.status <> 'DUPLICATE_FLAGGED'
-       AND e.merchant_key = $3
-       AND e.amount = $4::numeric(12,2)
-       AND e.expense_date BETWEEN ($5::date - $6::int) AND ($5::date + $6::int)
-     ORDER BY e.logged_at ASC
-     LIMIT 1`,
-    [userId, excludeId, merchantKey, String(amount), expenseDate, dayWindow],
-  );
-  return res.rows[0] ? formatExpense(res.rows[0]) : null;
-}
+export {
+  EXPENSE_SELECT_COLS,
+  acquireUserLock,
+  findNearDuplicate,
+  formatExpense,
+  insertExpenseEvent,
+};
 
 async function fetchExpenseRow(client, userId, expenseId) {
   const res = await client.query(
@@ -617,7 +542,7 @@ export async function answerExpense(userId, expenseId, { field, value }) {
   }
 }
 
-export async function resolveExpense(userId, expenseId, { action, fields = {} }) {
+export async function resolveExpense(userId, expenseId, { action, fields = {} }, { storageClient } = {}) {
   const pool = getPool();
   const client = await pool.connect();
 
@@ -631,11 +556,23 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} })
     }
 
     if (action === 'discard') {
-      await client.query(`DELETE FROM expenses WHERE id = $1 AND user_id = $2`, [
-        expenseId,
-        userId,
-      ]);
+      const delRes = await client.query(
+        `DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING proof_public_id`,
+        [expenseId, userId],
+      );
+      const proofPublicId = delRes.rows[0]?.proof_public_id ?? null;
+      let shouldDeleteProof = false;
+      if (proofPublicId) {
+        const refRes = await client.query(
+          `SELECT 1 FROM expenses WHERE proof_public_id = $1 AND user_id = $2 LIMIT 1`,
+          [proofPublicId, userId],
+        );
+        shouldDeleteProof = refRes.rowCount === 0;
+      }
       await client.query('COMMIT');
+      if (shouldDeleteProof && storageClient) {
+        await storageClient.destroy(proofPublicId).catch(() => {});
+      }
       return { expense: null };
     }
 
@@ -842,13 +779,169 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} })
   }
 }
 
-export async function deleteExpense(userId, expenseId) {
+export async function deleteExpense(userId, expenseId, { storageClient } = {}) {
+  const pool = getPool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await acquireUserLock(client, userId);
+
+    const res = await client.query(
+      `DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING id, proof_public_id`,
+      [expenseId, userId],
+    );
+    if (res.rowCount === 0) {
+      throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+    }
+
+    const proofPublicId = res.rows[0].proof_public_id ?? null;
+    let shouldDeleteProof = false;
+    if (proofPublicId) {
+      const refRes = await client.query(
+        `SELECT 1 FROM expenses WHERE proof_public_id = $1 AND user_id = $2 LIMIT 1`,
+        [proofPublicId, userId],
+      );
+      shouldDeleteProof = refRes.rowCount === 0;
+    }
+
+    await client.query('COMMIT');
+
+    if (shouldDeleteProof && storageClient) {
+      await storageClient.destroy(proofPublicId).catch(() => {});
+    }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getExpenseProof(userId, expenseId, { storageClient }) {
   const pool = getPool();
   const res = await pool.query(
-    `DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING id`,
+    `SELECT has_proof, proof_url, proof_public_id
+     FROM expenses
+     WHERE id = $1 AND user_id = $2`,
     [expenseId, userId],
   );
   if (res.rowCount === 0) {
     throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+  }
+  const row = res.rows[0];
+  if (!row.has_proof || !row.proof_public_id) {
+    throw new AppError(404, 'NOT_FOUND', 'Receipt proof not found.');
+  }
+  return storageClient.fetchBytes({
+    proofPublicId: row.proof_public_id,
+    proofUrl: row.proof_url,
+  });
+}
+
+export async function attachExpenseProof(userId, expenseId, image, { storageClient }) {
+  const pool = getPool();
+
+  const existingRes = await pool.query(
+    `SELECT id, has_proof FROM expenses WHERE id = $1 AND user_id = $2`,
+    [expenseId, userId],
+  );
+  if (existingRes.rowCount === 0) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+  }
+  if (existingRes.rows[0].has_proof) {
+    throw new AppError(409, 'CONFLICT', 'This expense already has a receipt attached.');
+  }
+
+  const preDup = await findExactProofDuplicateRow(pool, {
+    userId,
+    imageSha256: image.sha256,
+    excludeId: expenseId,
+  });
+  if (preDup) {
+    throw new AppError(409, 'CONFLICT', 'This receipt is already attached to another expense.', {
+      duplicateOf: preDup.expense,
+    });
+  }
+
+  const uploaded = await storageClient.upload({
+    buffer: image.buffer,
+    mimeType: image.mimeType,
+    sha256: image.sha256,
+    userId,
+  });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await acquireUserLock(client, userId);
+
+    const lockedRes = await client.query(
+      `SELECT id, has_proof FROM expenses WHERE id = $1 AND user_id = $2`,
+      [expenseId, userId],
+    );
+    if (lockedRes.rowCount === 0) {
+      throw new AppError(404, 'NOT_FOUND', 'Expense not found.');
+    }
+    if (lockedRes.rows[0].has_proof) {
+      throw new AppError(409, 'CONFLICT', 'This expense already has a receipt attached.');
+    }
+
+    const dupRow = await findExactProofDuplicateRow(client, {
+      userId,
+      imageSha256: image.sha256,
+      excludeId: expenseId,
+    });
+    if (dupRow) {
+      throw new AppError(409, 'CONFLICT', 'This receipt is already attached to another expense.', {
+        duplicateOf: dupRow.expense,
+      });
+    }
+
+    await client.query('SAVEPOINT before_attach_proof');
+    try {
+      await client.query(
+        `UPDATE expenses
+         SET has_proof = true,
+             proof_url = $1,
+             proof_public_id = $2,
+             image_sha256 = $3,
+             updated_at = now()
+         WHERE id = $4 AND user_id = $5`,
+        [uploaded.proofUrl, uploaded.proofPublicId, image.sha256, expenseId, userId],
+      );
+      await client.query('RELEASE SAVEPOINT before_attach_proof');
+    } catch (err) {
+      if (err.code === '23505') {
+        await client.query('ROLLBACK TO SAVEPOINT before_attach_proof');
+        const original = await findExactProofDuplicateRow(client, {
+          userId,
+          imageSha256: image.sha256,
+          excludeId: expenseId,
+        });
+        throw new AppError(
+          409,
+          'CONFLICT',
+          'This receipt is already attached to another expense.',
+          { duplicateOf: original?.expense ?? null },
+        );
+      }
+      throw err;
+    }
+
+    await insertExpenseEvent(client, {
+      expenseId,
+      userId,
+      event: 'proof_attached',
+    });
+
+    const updatedRow = await fetchExpenseRow(client, userId, expenseId);
+    await client.query('COMMIT');
+    return { expense: formatExpense(updatedRow) };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    await storageClient.destroy(uploaded.proofPublicId).catch(() => {});
+    throw err;
+  } finally {
+    client.release();
   }
 }

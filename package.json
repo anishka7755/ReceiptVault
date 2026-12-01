@@ -16,7 +16,7 @@
     "migrate": "node server/src/db/migrate.js",
     "seed": "echo \"Seed script will be added in C08.\"",
     "eval": "echo \"Eval harness will be added in C13.\"",
-    "test:concurrency": "echo \"Concurrency test will be added in C05.\""
+    "test:concurrency": "npm test --workspace=server -- test/concurrency.test.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

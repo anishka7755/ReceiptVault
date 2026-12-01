@@ -1,18 +1,18 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
+import { uploadImage } from '../middleware/upload.js';
 import { assertUuid, parseBody } from '../middleware/validate.js';
 import {
   answerExpense,
+  attachExpenseProof,
   deleteExpense,
   editExpense,
   getExpense,
+  getExpenseProof,
   listReviewExpenses,
   resolveExpense,
 } from '../services/expenseService.js';
-
-const router = Router();
-router.use(requireAuth);
 
 const patchSchema = z.object({
   amount: z.union([z.number(), z.string(), z.null()]).optional(),
@@ -47,67 +47,100 @@ const resolveSchema = z.object({
     .optional(),
 });
 
-// Register /review before /:id so 'review' is not matched as an id
-router.get('/review', async (req, res, next) => {
-  try {
-    const result = await listReviewExpenses(req.user.id);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-});
+export function createExpensesRouter({ storageClient } = {}) {
+  const router = Router();
+  router.use(requireAuth);
 
-router.get('/:id', async (req, res, next) => {
-  try {
-    const expenseId = assertUuid(req.params.id, 'Expense');
-    const result = await getExpense(req.user.id, expenseId);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-});
+  // Register /review before /:id so 'review' is not matched as an id
+  router.get('/review', async (req, res, next) => {
+    try {
+      const result = await listReviewExpenses(req.user.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-router.patch('/:id', async (req, res, next) => {
-  try {
-    const expenseId = assertUuid(req.params.id, 'Expense');
-    const input = parseBody(patchSchema, req.body);
-    const result = await editExpense(req.user.id, expenseId, input);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-});
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      const result = await getExpense(req.user.id, expenseId);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-router.post('/:id/answer', async (req, res, next) => {
-  try {
-    const expenseId = assertUuid(req.params.id, 'Expense');
-    const input = parseBody(answerSchema, req.body);
-    const reply = await answerExpense(req.user.id, expenseId, input);
-    res.status(200).json(reply);
-  } catch (err) {
-    next(err);
-  }
-});
+  router.get('/:id/proof', async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      const { buffer, mimeType } = await getExpenseProof(req.user.id, expenseId, {
+        storageClient,
+      });
+      res.set('Content-Type', mimeType || 'image/jpeg');
+      res.set('Cache-Control', 'private');
+      res.status(200).send(buffer);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-router.post('/:id/resolve', async (req, res, next) => {
-  try {
-    const expenseId = assertUuid(req.params.id, 'Expense');
-    const input = parseBody(resolveSchema, req.body);
-    const result = await resolveExpense(req.user.id, expenseId, input);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-});
+  router.post('/:id/proof', uploadImage, async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      const result = await attachExpenseProof(req.user.id, expenseId, req.uploadedImage, {
+        storageClient,
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-router.delete('/:id', async (req, res, next) => {
-  try {
-    const expenseId = assertUuid(req.params.id, 'Expense');
-    await deleteExpense(req.user.id, expenseId);
-    res.status(204).end();
-  } catch (err) {
-    next(err);
-  }
-});
+  router.patch('/:id', async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      const input = parseBody(patchSchema, req.body);
+      const result = await editExpense(req.user.id, expenseId, input);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-export default router;
+  router.post('/:id/answer', async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      const input = parseBody(answerSchema, req.body);
+      const reply = await answerExpense(req.user.id, expenseId, input);
+      res.status(200).json(reply);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/resolve', async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      const input = parseBody(resolveSchema, req.body);
+      const result = await resolveExpense(req.user.id, expenseId, input, {
+        storageClient,
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      const expenseId = assertUuid(req.params.id, 'Expense');
+      await deleteExpense(req.user.id, expenseId, { storageClient });
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}

@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
+import { AppError } from '../middleware/errors.js';
 import { intakeRateLimiter } from '../middleware/rateLimit.js';
+import { uploadImage } from '../middleware/upload.js';
 import { parseBody } from '../middleware/validate.js';
-import { processTextIntake } from '../services/intakeService.js';
+import { processImageIntake, processTextIntake } from '../services/intakeService.js';
 
 const textSchema = z.object({
   note: z
@@ -21,10 +23,12 @@ const voiceSchema = z.object({
     .max(500, 'Transcript must be 500 characters or fewer.'),
 });
 
-export function createIntakeRouter({ llmClient }) {
+export function createIntakeRouter({ llmClient, storageClient, disableRateLimit = false }) {
   const router = Router();
   router.use(requireAuth);
-  router.use(intakeRateLimiter);
+  if (!disableRateLimit) {
+    router.use(intakeRateLimiter);
+  }
 
   router.post('/text', async (req, res, next) => {
     try {
@@ -49,6 +53,32 @@ export function createIntakeRouter({ llmClient }) {
         note: transcript,
         source: 'voice',
         llmClient,
+      });
+      res.status(200).json(reply);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/image', uploadImage, async (req, res, next) => {
+    try {
+      let note = null;
+      if (req.body?.note !== undefined && req.body?.note !== null) {
+        const trimmed = String(req.body.note).trim();
+        if (trimmed.length > 500) {
+          throw new AppError(400, 'VALIDATION', 'Note must be 500 characters or fewer.', {
+            note: 'Note must be 500 characters or fewer.',
+          });
+        }
+        note = trimmed.length > 0 ? trimmed : null;
+      }
+
+      const reply = await processImageIntake({
+        userId: req.user.id,
+        image: req.uploadedImage,
+        note,
+        llmClient,
+        storageClient,
       });
       res.status(200).json(reply);
     } catch (err) {

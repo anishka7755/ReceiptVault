@@ -1,24 +1,19 @@
 import { getPool } from '../db/pool.js';
 import { evaluateIntakeRules } from '../rules/status.js';
-import { buildReply } from './replyBuilder.js';
+import {
+  findExactProofDuplicateRow,
+  findNearDuplicate,
+  insertExpenseWithSavepoint,
+} from './duplicates.js';
 import {
   EXPENSE_SELECT_COLS,
   acquireUserLock,
-  findNearDuplicate,
   formatExpense,
   insertExpenseEvent,
-} from './expenseService.js';
+} from './expenseModel.js';
+import { buildReply } from './replyBuilder.js';
 
-export async function processTextIntake({
-  userId,
-  note,
-  source = 'text',
-  llmClient,
-  loggedAt = new Date(),
-}) {
-  const pool = getPool();
-
-  // 1. Load user metadata and categories before calling LLM
+async function loadUserIntakeContext(pool, userId) {
   const userRes = await pool.query(
     `SELECT timezone, currency FROM users WHERE id = $1`,
     [userId],
@@ -29,28 +24,29 @@ export async function processTextIntake({
     `SELECT id, name, color FROM categories WHERE user_id = $1 ORDER BY created_at ASC`,
     [userId],
   );
-  const userCategories = catRes.rows;
+  return { userMeta, userCategories: catRes.rows };
+}
 
-  // 2. Call untrusted extractor
-  const llmResult = await llmClient.extract({
-    note,
-    image: null,
-    categories: userCategories.map((c) => c.name),
-  });
-
-  // 3. Evaluate pure server rules
-  const evalResult = evaluateIntakeRules({
-    llmResult,
-    note,
-    source,
-    userCategories,
-    userCurrency: userMeta.currency,
-    timezone: userMeta.timezone,
-    loggedAt,
-  });
-
-  // 4. Duplicate check and insert in one transaction under advisory lock
+async function runIntakeTransaction({
+  pool,
+  userId,
+  note,
+  source,
+  loggedAt,
+  evalResult,
+  llmResult,
+  hasProof,
+  initialProofUrl,
+  initialProofPublicId,
+  imageSha256,
+  uploadedNewProof,
+  storageClient,
+}) {
   const client = await pool.connect();
+  let proofUrl = initialProofUrl;
+  let proofPublicId = initialProofPublicId;
+  let redundantPublicId = null;
+
   try {
     await client.query('BEGIN');
     await acquireUserLock(client, userId);
@@ -61,7 +57,30 @@ export async function processTextIntake({
     let duplicateOfId = null;
     let duplicateOfObj = null;
 
-    if (reviewReasons.length === 0) {
+    if (imageSha256) {
+      const exactDup = await findExactProofDuplicateRow(client, {
+        userId,
+        imageSha256,
+      });
+      if (exactDup) {
+        status = 'DUPLICATE_FLAGGED';
+        reviewReason = 'EXACT_PROOF';
+        reviewReasons = [
+          'EXACT_PROOF',
+          ...evalResult.reviewReasons.filter((r) => r !== 'EXACT_PROOF'),
+        ];
+        duplicateOfId = exactDup.id;
+        duplicateOfObj = exactDup.expense;
+
+        if (uploadedNewProof && proofPublicId && proofPublicId !== exactDup.proofPublicId) {
+          redundantPublicId = proofPublicId;
+        }
+        proofUrl = exactDup.proofUrl ?? proofUrl;
+        proofPublicId = exactDup.proofPublicId ?? proofPublicId;
+      }
+    }
+
+    if (!duplicateOfId && reviewReasons.length === 0) {
       const nearDup = await findNearDuplicate(client, {
         userId,
         merchantKey: evalResult.merchantKey,
@@ -78,44 +97,39 @@ export async function processTextIntake({
       }
     }
 
-    const insertRes = await client.query(
-      `INSERT INTO expenses (
-         user_id, category_id, category_source, amount, currency,
-         merchant, merchant_key, note, expense_date, expense_time,
-         logged_at, source, has_proof, status, review_reason,
-         review_reasons, duplicate_of, raw_input, extraction, prompt_version
-       )
-       VALUES (
-         $1, $2, $3, $4, $5,
-         $6, $7, $8, $9, $10,
-         $11, $12, false, $13, $14,
-         $15, $16, $17, $18, $19
-       )
-       RETURNING id`,
-      [
-        userId,
-        evalResult.categoryId,
-        evalResult.categorySource,
-        evalResult.amount != null ? evalResult.amount.toFixed(2) : null,
-        evalResult.currency,
-        evalResult.merchant,
-        evalResult.merchantKey,
-        note,
-        evalResult.expenseDate,
-        evalResult.expenseTime,
-        loggedAt,
-        source,
-        status,
-        reviewReason,
-        reviewReasons,
-        duplicateOfId,
-        note,
-        llmResult?.data ? JSON.stringify(llmResult.data) : null,
-        llmResult?.meta?.prompt_version ?? null,
-      ],
-    );
+    const insertOutcome = await insertExpenseWithSavepoint(client, {
+      userId,
+      categoryId: evalResult.categoryId,
+      categorySource: evalResult.categorySource,
+      amountStr: evalResult.amount != null ? evalResult.amount.toFixed(2) : null,
+      currency: evalResult.currency,
+      merchant: evalResult.merchant,
+      merchantKey: evalResult.merchantKey,
+      note,
+      expenseDate: evalResult.expenseDate,
+      expenseTime: evalResult.expenseTime,
+      loggedAt,
+      source,
+      hasProof,
+      proofUrl,
+      proofPublicId,
+      imageSha256,
+      status,
+      reviewReason,
+      reviewReasons,
+      duplicateOfId,
+      rawInput: note,
+      extractionJson: llmResult?.data ? JSON.stringify(llmResult.data) : null,
+      promptVersion: llmResult?.meta?.prompt_version ?? null,
+    });
 
-    const expenseId = insertRes.rows[0].id;
+    if (insertOutcome.wasSavepointFallback) {
+      status = insertOutcome.status;
+      reviewReasons = insertOutcome.reviewReasons;
+      duplicateOfObj = insertOutcome.duplicateOfObj;
+    }
+
+    const expenseId = insertOutcome.expenseId;
 
     await insertExpenseEvent(client, {
       expenseId,
@@ -125,6 +139,7 @@ export async function processTextIntake({
         source,
         status,
         reviewReasons,
+        hasProof,
         provider: llmResult?.meta?.provider ?? null,
         model: llmResult?.meta?.model ?? null,
       },
@@ -140,17 +155,159 @@ export async function processTextIntake({
 
     await client.query('COMMIT');
 
-    return buildReply({
-      expense: formatExpense(rowRes.rows[0]),
-      duplicateOf: duplicateOfObj,
-      rawExtraction: llmResult?.data ?? null,
-      timezone: userMeta.timezone,
-      now: loggedAt,
-    });
+    if (redundantPublicId && storageClient) {
+      await storageClient.destroy(redundantPublicId).catch(() => {});
+    }
+
+    return {
+      row: rowRes.rows[0],
+      duplicateOfObj,
+    };
   } catch (err) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => {});
+    if (uploadedNewProof && initialProofPublicId && storageClient) {
+      await storageClient.destroy(initialProofPublicId).catch(() => {});
+    }
     throw err;
   } finally {
     client.release();
   }
+}
+
+export async function processTextIntake({
+  userId,
+  note,
+  source = 'text',
+  llmClient,
+  loggedAt = new Date(),
+}) {
+  const pool = getPool();
+  const { userMeta, userCategories } = await loadUserIntakeContext(pool, userId);
+
+  const llmResult = await llmClient.extract({
+    note,
+    image: null,
+    categories: userCategories.map((c) => c.name),
+  });
+
+  const evalResult = evaluateIntakeRules({
+    llmResult,
+    note,
+    source,
+    userCategories,
+    userCurrency: userMeta.currency,
+    timezone: userMeta.timezone,
+    loggedAt,
+  });
+
+  const { row, duplicateOfObj } = await runIntakeTransaction({
+    pool,
+    userId,
+    note,
+    source,
+    loggedAt,
+    evalResult,
+    llmResult,
+    hasProof: false,
+    initialProofUrl: null,
+    initialProofPublicId: null,
+    imageSha256: null,
+    uploadedNewProof: false,
+    storageClient: null,
+  });
+
+  return buildReply({
+    expense: formatExpense(row),
+    duplicateOf: duplicateOfObj,
+    rawExtraction: llmResult?.data ?? null,
+    timezone: userMeta.timezone,
+    now: loggedAt,
+  });
+}
+
+export async function processImageIntake({
+  userId,
+  image,
+  note = null,
+  llmClient,
+  storageClient,
+  loggedAt = new Date(),
+}) {
+  const pool = getPool();
+  const { userMeta, userCategories } = await loadUserIntakeContext(pool, userId);
+
+  // Pre-hash check before uploading to skip needless uploads
+  const preExisting = await findExactProofDuplicateRow(pool, {
+    userId,
+    imageSha256: image.sha256,
+  });
+
+  let proofUrl = null;
+  let proofPublicId = null;
+  let uploadedNewProof = false;
+
+  if (preExisting && preExisting.proofUrl) {
+    proofUrl = preExisting.proofUrl;
+    proofPublicId = preExisting.proofPublicId;
+  } else {
+    const uploaded = await storageClient.upload({
+      buffer: image.buffer,
+      mimeType: image.mimeType,
+      sha256: image.sha256,
+      userId,
+    });
+    proofUrl = uploaded.proofUrl;
+    proofPublicId = uploaded.proofPublicId;
+    uploadedNewProof = true;
+  }
+
+  let llmResult;
+  try {
+    llmResult = await llmClient.extract({
+      note,
+      image: { buffer: image.buffer, mimeType: image.mimeType },
+      categories: userCategories.map((c) => c.name),
+    });
+  } catch {
+    llmResult = {
+      ok: false,
+      errorCode: 'AI_UNAVAILABLE',
+      data: null,
+      meta: { provider: null, model: null, prompt_version: null, latency_ms: 0 },
+    };
+  }
+
+  const evalResult = evaluateIntakeRules({
+    llmResult,
+    note,
+    source: 'upload',
+    userCategories,
+    userCurrency: userMeta.currency,
+    timezone: userMeta.timezone,
+    loggedAt,
+  });
+
+  const { row, duplicateOfObj } = await runIntakeTransaction({
+    pool,
+    userId,
+    note,
+    source: 'upload',
+    loggedAt,
+    evalResult,
+    llmResult,
+    hasProof: true,
+    initialProofUrl: proofUrl,
+    initialProofPublicId: proofPublicId,
+    imageSha256: image.sha256,
+    uploadedNewProof,
+    storageClient,
+  });
+
+  return buildReply({
+    expense: formatExpense(row),
+    duplicateOf: duplicateOfObj,
+    rawExtraction: llmResult?.data ?? null,
+    timezone: userMeta.timezone,
+    now: loggedAt,
+  });
 }
