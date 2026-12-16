@@ -117,7 +117,9 @@ async function runIntakeTransaction({
       reviewReasons,
       duplicateOfId,
       rawInput: note,
-      extractionJson: llmResult?.data ? JSON.stringify(llmResult.data) : null,
+      extractionJson: llmResult?.data
+        ? JSON.stringify({ ...llmResult.data, _meta: llmResult.meta ?? null })
+        : null,
       promptVersion: llmResult?.meta?.prompt_version ?? null,
     });
 

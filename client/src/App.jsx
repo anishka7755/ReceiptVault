@@ -4,6 +4,7 @@ import AppShell from './components/AppShell.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider, useAuth } from './lib/authContext.jsx';
 import AuthPage from './pages/AuthPage.jsx';
+import AddExpensePage from './pages/AddExpensePage.jsx';
 
 function LandingPlaceholder() {
   const { status, logout } = useAuth();
@@ -117,15 +118,7 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="add"
-            element={
-              <AppSectionPlaceholder
-                title="Add expense"
-                subtitle="Type what you spent or attach a receipt."
-              />
-            }
-          />
+          <Route path="add" element={<AddExpensePage />} />
           <Route
             path="review"
             element={

@@ -41,35 +41,45 @@ for (const route of PUBLIC_ROUTES) {
   }
 }
 
-for (const width of WIDTHS) {
-  test(`/app shell is responsive at ${width}px`, async ({ page }) => {
-    await page.route('**/api/auth/refresh', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          user: {
-            id: '00000000-0000-0000-0000-000000000001',
-            email: 'aarav@example.in',
-            displayName: 'Aarav Mehta',
-            timezone: 'Asia/Kolkata',
-            currency: 'INR',
-          },
-          accessToken: 'synthetic-test-token',
-        }),
+for (const appRoute of ['/app', '/app/add']) {
+  for (const width of WIDTHS) {
+    test(`${appRoute} is responsive at ${width}px`, async ({ page }) => {
+      await page.route('**/api/auth/refresh', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            user: {
+              id: '00000000-0000-0000-0000-000000000001',
+              email: 'aarav@example.in',
+              displayName: 'Aarav Mehta',
+              timezone: 'Asia/Kolkata',
+              currency: 'INR',
+            },
+            accessToken: 'synthetic-test-token',
+          }),
+        });
       });
+
+      await page.route('**/api/categories', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ items: [] }),
+        });
+      });
+
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(appRoute, { waitUntil: 'networkidle' });
+      await checkResponsive(page, appRoute, width);
+
+      if (appRoute === '/app' && width <= 375) {
+        await page.click('#mobile-menu-toggle');
+        await expect(page.locator('#app-sidebar')).toBeVisible();
+        await checkResponsive(page, '/app (drawer open)', width);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#app-sidebar')).toBeHidden();
+      }
     });
-
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('/app', { waitUntil: 'networkidle' });
-    await checkResponsive(page, '/app', width);
-
-    if (width <= 375) {
-      await page.click('#mobile-menu-toggle');
-      await expect(page.locator('#app-sidebar')).toBeVisible();
-      await checkResponsive(page, '/app (drawer open)', width);
-      await page.keyboard.press('Escape');
-      await expect(page.locator('#app-sidebar')).toBeHidden();
-    }
-  });
+  }
 }

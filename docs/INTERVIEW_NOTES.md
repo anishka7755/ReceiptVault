@@ -10,3 +10,4 @@ Answer order: Problem, Constraint, Decision, Trade-off, Result. Results come onl
 | C03 | [C03.md](interview/C03.md) | AI trust boundary, Zod gate, retry/fallback policy, en.GB date & grounding rules |
 | C04 | [C04.md](interview/C04.md) | Text/voice intake pipeline, fixed server replies, answer/resolve state machine, advisory lock |
 | C05 | [C05.md](interview/C05.md) | Memory upload & magic bytes, authenticated proof proxy, exact/near duplicates, 50x3 concurrency test |
+| C06 | [C06.md](interview/C06.md) | Image extraction with synthetic fixtures, Add expense chat UI, Canvas downscale, Web Speech API |
