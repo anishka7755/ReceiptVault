@@ -10,12 +10,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        sidebar: '#0A2014',
+        sidebar: '#164430',
         'on-sidebar': '#F4F8F0',
-        'on-sidebar-muted': '#A3BFA9',
-        'secondary-dark': '#15331F',
+        'on-sidebar-muted': '#B7D0BF',
+        'secondary-dark': '#225A41',
         'on-secondary-dark': '#F3F8EF',
-        primary: '#163A22',
+        primary: '#1F5C3C',
         'on-primary': '#FFFFFF',
         'primary-container': '#D1FBD7',
         'on-primary-container': '#00210D',

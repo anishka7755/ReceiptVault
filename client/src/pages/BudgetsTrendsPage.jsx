@@ -2,12 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CategoriesModal from '../components/CategoriesModal.jsx';
 import { apiFetch } from '../lib/api.js';
-import {
-  formatINR,
-  formatMonthLabel,
-  formatShortDate,
-  formatShortMonth,
-} from '../lib/format.js';
+import { formatINR, formatMonthLabel, formatShortDate, formatShortMonth } from '../lib/format.js';
 
 function getRecentMonths(count = 6) {
   const now = new Date();
@@ -66,7 +61,9 @@ export default function BudgetsTrendsPage() {
       const [sumData, trendsData, patData] = await Promise.all([
         apiFetch(`/analytics/summary?period=this_month&month=${encodeURIComponent(monthStr)}`),
         apiFetch(`/analytics/trends?month=${encodeURIComponent(monthStr)}`),
-        apiFetch(`/analytics/patterns?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+        apiFetch(
+          `/analytics/patterns?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+        ),
       ]);
       setSummary(sumData);
       setTrends(trendsData);
@@ -200,7 +197,8 @@ export default function BudgetsTrendsPage() {
               Budgets and trends
             </h1>
             <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant">
-              Compare your spending against monthly category limits and spot patterns across days and times.
+              Compare your spending against monthly category limits and spot patterns across days
+              and times.
             </p>
           </div>
           <div className="flex items-center gap-gutter-sm shrink-0">
@@ -233,10 +231,159 @@ export default function BudgetsTrendsPage() {
             </Link>
           </div>
         </div>
+      </header>
 
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-over-budget bg-over-budget-container text-on-over-budget-container p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+        >
+          <p className="font-body text-body-md">{error}</p>
+          <button
+            type="button"
+            onClick={() => loadData(selectedMonth)}
+            className="inline-flex items-center justify-center rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px]"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Daily Line & Six-Month Bars */}
+      <div className="rv-rise rv-stagger-2 grid grid-cols-1 lg:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
+        {/* Daily Line Chart */}
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h2 className="font-headline text-title-lg text-on-card">Daily spending</h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Cumulative rupees spent across {formatMonthLabel(selectedMonth)}
+            </p>
+          </div>
+          {cumulativeTotal === 0 ? (
+            <div className="h-36 lg:h-44 flex items-center justify-center rounded-xl bg-surface-container px-gutter-md">
+              <p className="font-body text-body-md text-on-surface-variant text-center">
+                No logged spending in {formatMonthLabel(selectedMonth)} yet.
+              </p>
+            </div>
+          ) : (
+            <svg
+              viewBox="0 0 400 160"
+              className="w-full h-36 lg:h-44"
+              role="img"
+              aria-label={`Cumulative daily spending for ${formatMonthLabel(selectedMonth)}, total ${formatINR(cumulativeTotal)}`}
+            >
+              <line x1="20" y1="130" x2="380" y2="130" stroke="#DFE4DB" strokeWidth="1" />
+              <line
+                x1="20"
+                y1="80"
+                x2="380"
+                y2="80"
+                stroke="#DFE4DB"
+                strokeWidth="1"
+                strokeDasharray="4 4"
+              />
+              <line
+                x1="20"
+                y1="30"
+                x2="380"
+                y2="30"
+                stroke="#DFE4DB"
+                strokeWidth="1"
+                strokeDasharray="4 4"
+              />
+              <polyline
+                fill="none"
+                stroke="#1F5C3C"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={svgPoints}
+              />
+              <circle cx="380" cy={lastPointY} r="5" fill="#1F5C3C" />
+            </svg>
+          )}
+          <div className="flex justify-between font-label text-label-sm text-on-surface-variant tabular-nums">
+            <span>{formatShortDate(firstDate)}</span>
+            <span>{formatShortDate(midDate)}</span>
+            <span>
+              {formatShortDate(lastDate)} ({formatINR(cumulativeTotal)})
+            </span>
+          </div>
+        </section>
+
+        {/* Six-Month Bars */}
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h2 className="font-headline text-title-lg text-on-card">Six-month totals</h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              {trends?.monthly?.length
+                ? `${formatMonthLabel(trends.monthly[0].month)} to ${formatMonthLabel(
+                    trends.monthly[trends.monthly.length - 1].month,
+                  )} in rupees`
+                : 'Last 6 months in rupees'}
+            </p>
+          </div>
+          <div className="grid grid-cols-6 gap-gutter-sm items-end h-36 lg:h-44 pt-gutter-md">
+            {(trends?.monthly || []).map((m) => {
+              const totalNum = Number(m.total || 0);
+              const pct = totalNum > 0 ? Math.max(8, Math.round((totalNum / monthlyMax) * 100)) : 4;
+              const isSelected = m.month === selectedMonth;
+              return (
+                <div
+                  key={m.month}
+                  className="flex flex-col items-center gap-gutter-xs h-full justify-end"
+                  title={`${formatMonthLabel(m.month)}: ${formatINR(m.total)}`}
+                >
+                  <div
+                    className={`rv-vbar w-full rounded-md ${
+                      isSelected
+                        ? 'bg-sidebar'
+                        : totalNum > 0
+                          ? 'bg-primary'
+                          : 'bg-surface-container-high'
+                    }`}
+                    style={{ height: `${pct}%` }}
+                  />
+                  <span
+                    className={`font-label text-label-sm ${
+                      isSelected ? 'text-on-card' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {formatShortMonth(m.month)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="font-body text-body-md text-on-surface-variant tabular-nums">
+            {formatMonthLabel(selectedMonth)} total:{' '}
+            {formatINR(
+              (trends?.monthly || []).find((m) => m.month === selectedMonth)?.total || '0.00',
+            )}
+          </p>
+        </section>
+      </div>
+
+      {/* Category Budget Bars */}
+      <section
+        aria-labelledby="cat-budgets-title"
+        className="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 id="cat-budgets-title" className="font-headline text-title-lg text-on-card">
+            Monthly budget bars
+          </h2>
+          <button
+            type="button"
+            onClick={() => setEditingLimits(true)}
+            className="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container min-h-[44px] lg:min-h-0"
+          >
+            Set limits
+          </button>
+        </div>
         {/* Category & Budget Status Filters (filter budget bars only) */}
         <div
-          className="flex items-center gap-gutter-xs lg:gap-gutter-sm overflow-x-auto pb-gutter-xs"
+          className="flex items-center gap-gutter-xs lg:gap-gutter-sm overflow-x-auto pb-gutter-xs -mb-gutter-xs"
           role="group"
           aria-label="Budget category filter"
         >
@@ -258,41 +405,6 @@ export default function BudgetsTrendsPage() {
               </button>
             );
           })}
-        </div>
-      </header>
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-over-budget bg-over-budget-container text-on-over-budget-container p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
-        >
-          <p className="font-body text-body-md">{error}</p>
-          <button
-            type="button"
-            onClick={() => loadData(selectedMonth)}
-            className="inline-flex items-center justify-center rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px]"
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* Category Budget Bars */}
-      <section
-        aria-labelledby="cat-budgets-title"
-        className="rv-rise rv-stagger-2 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <h2 id="cat-budgets-title" className="font-headline text-title-lg text-on-card">
-            Monthly budget bars
-          </h2>
-          <button
-            type="button"
-            onClick={() => setEditingLimits(true)}
-            className="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container min-h-[44px] lg:min-h-0"
-          >
-            Set limits
-          </button>
         </div>
         {filteredCategories.length === 0 ? (
           <p className="font-body text-body-md text-on-surface-variant">
@@ -344,119 +456,8 @@ export default function BudgetsTrendsPage() {
         )}
       </section>
 
-      {/* Daily Line & Six-Month Bars */}
-      <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
-        {/* Daily Line Chart */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-title-lg text-on-card">Daily spending</h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              Cumulative rupees spent across {formatMonthLabel(selectedMonth)}
-            </p>
-          </div>
-          {cumulativeTotal === 0 ? (
-            <div className="h-36 lg:h-44 flex items-center justify-center rounded-xl bg-surface-container px-gutter-md">
-              <p className="font-body text-body-md text-on-surface-variant text-center">
-                No logged spending in {formatMonthLabel(selectedMonth)} yet.
-              </p>
-            </div>
-          ) : (
-            <svg
-              viewBox="0 0 400 160"
-              className="w-full h-36 lg:h-44"
-              role="img"
-              aria-label={`Cumulative daily spending for ${formatMonthLabel(selectedMonth)}, total ${formatINR(cumulativeTotal)}`}
-            >
-              <line x1="20" y1="130" x2="380" y2="130" stroke="#DFE4DB" strokeWidth="1" />
-              <line
-                x1="20"
-                y1="80"
-                x2="380"
-                y2="80"
-                stroke="#DFE4DB"
-                strokeWidth="1"
-                strokeDasharray="4 4"
-              />
-              <line
-                x1="20"
-                y1="30"
-                x2="380"
-                y2="30"
-                stroke="#DFE4DB"
-                strokeWidth="1"
-                strokeDasharray="4 4"
-              />
-              <polyline
-                fill="none"
-                stroke="#163A22"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={svgPoints}
-              />
-              <circle cx="380" cy={lastPointY} r="5" fill="#163A22" />
-            </svg>
-          )}
-          <div className="flex justify-between font-label text-label-sm text-on-surface-variant tabular-nums">
-            <span>{formatShortDate(firstDate)}</span>
-            <span>{formatShortDate(midDate)}</span>
-            <span>
-              {formatShortDate(lastDate)} ({formatINR(cumulativeTotal)})
-            </span>
-          </div>
-        </section>
-
-        {/* Six-Month Bars */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-title-lg text-on-card">Six-month totals</h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              {trends?.monthly?.length
-                ? `${formatMonthLabel(trends.monthly[0].month)} to ${formatMonthLabel(
-                    trends.monthly[trends.monthly.length - 1].month,
-                  )} in rupees`
-                : 'Last 6 months in rupees'}
-            </p>
-          </div>
-          <div className="grid grid-cols-6 gap-gutter-sm items-end h-36 lg:h-44 pt-gutter-md">
-            {(trends?.monthly || []).map((m) => {
-              const totalNum = Number(m.total || 0);
-              const pct = totalNum > 0 ? Math.max(8, Math.round((totalNum / monthlyMax) * 100)) : 4;
-              const isSelected = m.month === selectedMonth;
-              return (
-                <div
-                  key={m.month}
-                  className="flex flex-col items-center gap-gutter-xs h-full justify-end"
-                  title={`${formatMonthLabel(m.month)}: ${formatINR(m.total)}`}
-                >
-                  <div
-                    className={`rv-vbar w-full rounded-md ${
-                      isSelected ? 'bg-sidebar' : totalNum > 0 ? 'bg-primary' : 'bg-surface-container-high'
-                    }`}
-                    style={{ height: `${pct}%` }}
-                  />
-                  <span
-                    className={`font-label text-label-sm ${
-                      isSelected ? 'text-on-card' : 'text-on-surface-variant'
-                    }`}
-                  >
-                    {formatShortMonth(m.month)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="font-body text-body-md text-on-surface-variant tabular-nums">
-            {formatMonthLabel(selectedMonth)} total:{' '}
-            {formatINR(
-              (trends?.monthly || []).find((m) => m.month === selectedMonth)?.total || '0.00',
-            )}
-          </p>
-        </section>
-      </div>
-
       {/* Day-of-Week Bars & Time-of-Day Bars */}
-      <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+      <div className="rv-rise rv-stagger-4 grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
         {/* Day-of-Week Bars */}
         <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
           <h2 className="font-headline text-title-lg text-on-card">By day of week</h2>
@@ -496,7 +497,8 @@ export default function BudgetsTrendsPage() {
           <div className="flex flex-col gap-gutter-sm">
             {timeOfDayItems.map((item) => {
               const totalNum = Number(item.total || 0);
-              const pct = Number(todMax) > 0 && totalNum > 0 ? Math.round((totalNum / todMax) * 100) : 0;
+              const pct =
+                Number(todMax) > 0 && totalNum > 0 ? Math.round((totalNum / todMax) * 100) : 0;
               return (
                 <div key={item.key} className="flex items-center gap-gutter-md">
                   <span

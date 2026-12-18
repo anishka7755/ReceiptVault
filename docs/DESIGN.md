@@ -5,7 +5,7 @@ The refinement below is the current design (owner request, 2026-12-18). The expo
 ## Refinement
 | Part | Rule |
 |---|---|
-| Identity | Deep forest green, calm off-white, white cards. Tokens are in client/tailwind.config.js |
+| Identity | Forest green (#164430, lightened on the owner's request), calm off-white, white cards. Tokens are in client/tailwind.config.js |
 | Lime | Only for the one main action, the current selection on dark, and the mark. Never a large block |
 | Type | Source Serif 4 (font-display) for page titles, home headings and the logo. Figtree for everything else, including money |
 | Cards | White, thin border, shadow-card. shadow-raised only for the statement, dialogs and the home receipt |

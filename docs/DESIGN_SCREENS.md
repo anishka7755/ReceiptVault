@@ -21,7 +21,7 @@ One card per flagged entry. Actions: missing amount: Confirm usual amount if ava
 Search and filters per SEARCH.md. Table from the lg breakpoint, cards below. Defaults: all dates, all categories, all entries, newest first, 20 per page. Badge shows Logged, Needs review or Duplicate. View proof opens the modal: zoom 75-150%, history, close with Escape. Rows without proof show None and, in details, Attach receipt. CSV uses the current search and filters.
 
 ## budgets_trends (C07)
-Month select; chips filter the budget bars only (All, Over budget, each category). Daily chart is cumulative. Six-month, day-of-week (highest day in over-budget colour, as drawn) and time-of-day with Unknown. Charts may be built with chart.js or plain markup, whichever matches the design HTML exactly; include text summaries.
+Order: daily spending and six-month totals, then the monthly budget bars, then day of week and time of day (owner request 2026-12-18). Month select; chips sit inside the budget card and filter only its bars (All, Over budget, each category). Daily chart is cumulative. Six-month, day-of-week (highest day in over-budget colour, as drawn) and time-of-day with Unknown. Charts may be built with chart.js or plain markup, whichever matches the design HTML exactly; include text summaries.
 
 ## settings (C09, C10)
 Timezone selectable; currency read only (INR). Category chips with manage action. Suggestions and Remember my habits switches. Learned list with Forget. Delete my data.
