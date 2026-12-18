@@ -7,6 +7,7 @@ import AuthPage from './pages/AuthPage.jsx';
 import AddExpensePage from './pages/AddExpensePage.jsx';
 import BudgetsTrendsPage from './pages/BudgetsTrendsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import ExpensesPage from './pages/ExpensesPage.jsx';
 
 function LandingPlaceholder() {
   const { status, logout } = useAuth();
@@ -122,15 +123,7 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="expenses"
-            element={
-              <AppSectionPlaceholder
-                title="All expenses"
-                subtitle="Search every entry."
-              />
-            }
-          />
+          <Route path="expenses" element={<ExpensesPage />} />
           <Route path="budgets" element={<BudgetsTrendsPage />} />
           <Route
             path="settings"

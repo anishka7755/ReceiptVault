@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ApiError, apiFetch } from '../lib/api.js';
+import { ApiError, apiFetch, mapClientError } from '../lib/api.js';
 import {
   downscaleReceiptImage,
   formatFileSize,
@@ -35,24 +35,6 @@ function formatShortDate(isoDate) {
   return `${d} ${months[m - 1] || m} ${y}`;
 }
 
-function mapClientError(err) {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return 'You appear to be offline. Check your connection and try again.';
-  }
-  if (err instanceof ApiError) {
-    if (err.status === 401) {
-      return 'Your session expired. Please sign in again.';
-    }
-    if (err.status === 502) {
-      return 'Upload failed. Please try again.';
-    }
-    if (err.status === 503) {
-      return 'AI is temporarily unavailable. Please try again in a moment.';
-    }
-    return err.message || 'Something went wrong. Please try again.';
-  }
-  return 'Could not reach the server. Please try again.';
-}
 
 function QuickEditModal({ item, categories, onClose, onSaved }) {
   const { expense, mode } = item;
@@ -370,8 +352,8 @@ export default function AddExpensePage() {
     let cancelled = false;
     apiFetch('/categories')
       .then((data) => {
-        if (!cancelled && Array.isArray(data?.items)) {
-          setCategories(data.items);
+        if (!cancelled && Array.isArray(data?.categories)) {
+          setCategories(data.categories);
         }
       })
       .catch(() => {});

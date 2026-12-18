@@ -22,7 +22,7 @@ async function mockAuthAndAnalytics(page, { reviewCount = 3 } = {}) {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ items: [] }),
+      body: JSON.stringify({ categories: [] }),
     });
   });
 
@@ -120,7 +120,9 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     page,
   }) => {
     await mockAuthAndAnalytics(page, { reviewCount: 3 });
+    let sentBody = null;
     await page.route('**/api/intake/text', async (route) => {
+      sentBody = route.request().postDataJSON();
       await route.fulfill({
         status: 201,
         contentType: 'application/json',
@@ -154,6 +156,7 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await page.getByRole('button', { name: 'Record' }).click();
     await expect(page).toHaveURL(/\/app\/add$/);
     await expect(page.getByText('Done ✓ ₹85 at Metro Auto')).toBeVisible();
+    expect(sentBody).toEqual({ note: 'Auto ₹85 to Metro' });
   });
 
   test('hides review banner when reviewCount is 0', async ({ page }) => {

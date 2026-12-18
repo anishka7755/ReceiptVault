@@ -42,6 +42,11 @@ export function formatShortDate(isoDate) {
   return `${d} ${SHORT_MONTHS[m - 1] || m}`;
 }
 
+export function formatFullDate(isoDate) {
+  if (!isoDate) return '—';
+  return `${formatShortDate(isoDate)} ${String(isoDate).slice(0, 4)}`;
+}
+
 export function formatMonthLabel(yyyyMm) {
   if (!yyyyMm) return '';
   const [y, m] = String(yyyyMm).split('-').map(Number);

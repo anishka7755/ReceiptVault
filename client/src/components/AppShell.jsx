@@ -262,7 +262,7 @@ export default function AppShell() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 lg:pl-72">
+        <main className="flex-1 min-w-0 lg:pl-72">
           <Outlet />
         </main>
       </div>

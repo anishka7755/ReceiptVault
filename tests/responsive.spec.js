@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { makeExpense, mockExpensesApi } from './expenses_mocks.js';
 
 const WIDTHS = [320, 375, 768, 1024, 1280, 1440];
 const PUBLIC_ROUTES = ['/', '/signin', '/signup'];
@@ -18,7 +19,9 @@ async function checkResponsive(page, route, width) {
       return els
         .filter((el) => {
           const rect = el.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+          // Rounded: an entrance animation in progress can report 43.99 for a 44px control.
+          const [w, h] = [Math.round(rect.width), Math.round(rect.height)];
+          return w > 0 && h > 0 && (w < 44 || h < 44);
         })
         .map((el) => ({
           tag: el.tagName,
@@ -65,7 +68,7 @@ for (const appRoute of ['/app', '/app/add', '/app/budgets']) {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ items: [] }),
+          body: JSON.stringify({ categories: [] }),
         });
       });
 
@@ -162,4 +165,51 @@ for (const appRoute of ['/app', '/app/add', '/app/budgets']) {
       }
     });
   }
+}
+
+const CHIPS = [
+  { kind: 'category', label: 'Food', text: 'food' },
+  { kind: 'amount', label: '₹1,00,000 to ₹10,00,000', text: '100000-1000000' },
+  { kind: 'date', label: 'September 2026', text: 'sep 2026' },
+];
+
+for (const width of WIDTHS) {
+  test(`/app/expenses and its open states are responsive at ${width}px`, async ({ page }) => {
+    await mockExpensesApi(page, ({ q }) => {
+      if (q === 'tifin') {
+        return { items: [], total: 0, loggedTotal: '0.00', closeMatches: [makeExpense(1)] };
+      }
+      return q ? { interpreted: CHIPS } : {};
+    });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/app/expenses', { waitUntil: 'networkidle' });
+    await checkResponsive(page, '/app/expenses', width);
+    await expect(page.getByRole('searchbox')).toBeInViewport();
+
+    // Tables become cards below lg
+    await expect(page.locator('table')).toBeVisible({ visible: width >= 1024 });
+    const tableFits = await page.evaluate(() => {
+      const box = document.querySelector('table').parentElement;
+      return box.scrollWidth <= box.clientWidth;
+    });
+    expect(tableFits, `Table scrolls sideways at ${width}px`).toBe(true);
+
+    await page.getByRole('searchbox').fill('food 100000-1000000 sep 2026');
+    await expect(page.getByRole('button', { name: 'Remove Food' })).toBeVisible();
+    await checkResponsive(page, '/app/expenses (chips)', width);
+
+    await page.getByRole('searchbox').press('Enter');
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    await expect(page.getByText('Recent searches')).toBeVisible();
+    await checkResponsive(page, '/app/expenses (recent searches)', width);
+
+    await page.getByRole('searchbox').fill('tifin');
+    await expect(page.getByRole('heading', { name: 'Close matches' })).toBeVisible();
+    await checkResponsive(page, '/app/expenses (no results)', width);
+
+    await page.getByRole('button', { name: 'View proof' }).first().click();
+    await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close proof viewer' })).toBeInViewport();
+    await checkResponsive(page, '/app/expenses (proof open)', width);
+  });
 }

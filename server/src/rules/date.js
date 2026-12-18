@@ -4,7 +4,7 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
-function formatYmd(year, month, day) {
+export function formatYmd(year, month, day) {
   return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
@@ -33,10 +33,21 @@ export function getZonedParts(dateInput = new Date(), timezone = 'Asia/Kolkata')
   };
 }
 
-function addDaysYmd(ymd, deltaDays) {
+export function addDaysYmd(ymd, deltaDays) {
   const [y, m, d] = ymd.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
   return formatYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+}
+
+/** Today as YYYY-MM-DD in the user's timezone (falls back to IST for a bad timezone). */
+export function getTodayYmd(timezone, now = new Date()) {
+  let parts;
+  try {
+    parts = getZonedParts(now, timezone);
+  } catch {
+    parts = getZonedParts(now, 'Asia/Kolkata');
+  }
+  return formatYmd(parts.year, parts.month, parts.day);
 }
 
 function subtractYearsYmd(ymd, years) {

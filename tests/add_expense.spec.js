@@ -23,7 +23,7 @@ async function mockAuthAndCategories(page) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        items: [
+        categories: [
           { id: 'cat-food', name: 'Food', color: '#4f7a28' },
           { id: 'cat-transport', name: 'Transport', color: '#2563eb' },
         ],

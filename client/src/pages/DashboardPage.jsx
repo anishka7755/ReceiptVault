@@ -73,7 +73,7 @@ export default function DashboardPage() {
     try {
       const reply = await apiFetch('/intake/text', {
         method: 'POST',
-        body: { note },
+        body: JSON.stringify({ note }),
       });
       navigate('/app/add', {
         state: { quickAddNote: note, quickAddReply: reply },

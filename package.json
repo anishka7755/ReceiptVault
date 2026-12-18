@@ -14,7 +14,7 @@
     "design:preview": "node scripts/design-preview.mjs",
     "lint": "eslint .",
     "migrate": "node server/src/db/migrate.js",
-    "seed": "echo \"Seed script will be added in C08.\"",
+    "seed": "node scripts/seed.mjs",
     "eval": "echo \"Eval harness will be added in C13.\"",
     "test:concurrency": "npm test --workspace=server -- test/concurrency.test.js"
   },

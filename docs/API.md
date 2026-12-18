@@ -35,7 +35,7 @@ question only for kind question; duplicateOf only for duplicate.
 
 ## Expenses
 - Expense: {id, amount, currency, merchant, category, categorySource, note, expenseDate, expenseTime, loggedAt, source, hasProof, status, reviewReason, reviewReasons, duplicateOf, updatedAt}
-- GET /expenses?q&from&to&categoryId(uuid|none)&status=all|LOGGED|NEEDS_REVIEW|DUPLICATE_FLAGGED&proof=yes|no&min&max&sort=date|amount|logged&order=asc|desc&page=1&pageSize=20 (max 100) -> {items,total,page,pageSize,loggedTotal,interpreted:[{kind,label,text}],closeMatches}; status defaults to all; q rules in SEARCH.md
+- GET /expenses?q&from&to&categoryId(uuid|none)&status=all|LOGGED|NEEDS_REVIEW|DUPLICATE_FLAGGED&proof=yes|no&min&max&sort=date|amount|logged&order=asc|desc&page=1&pageSize=20 (max 100) -> {items,total,page,pageSize,loggedTotal,interpreted:[{kind,label,text}],closeMatches}; status defaults to all; q rules in SEARCH.md; newest first lists entries with no date first; closeMatches is a list of Expense (max 5), filled only when total is 0
 - GET /expenses/:id/proof -> image bytes (owner only, Cache-Control private)
 - POST /expenses/:id/proof multipart image -> {expense}; only if hasProof false; no model call; 409 with duplicateOf if the hash already exists
 - GET /expenses/review -> {items,count}

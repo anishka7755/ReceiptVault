@@ -13,6 +13,7 @@ import {
   listReviewExpenses,
   resolveExpense,
 } from '../services/expenseService.js';
+import { searchExpenses, searchQuerySchema } from '../services/searchService.js';
 
 const patchSchema = z.object({
   amount: z.union([z.number(), z.string(), z.null()]).optional(),
@@ -50,6 +51,15 @@ const resolveSchema = z.object({
 export function createExpensesRouter({ storageClient } = {}) {
   const router = Router();
   router.use(requireAuth);
+
+  router.get('/', async (req, res, next) => {
+    try {
+      const params = parseBody(searchQuerySchema, req.query);
+      res.status(200).json(await searchExpenses(req.user.id, params));
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // Register /review before /:id so 'review' is not matched as an id
   router.get('/review', async (req, res, next) => {

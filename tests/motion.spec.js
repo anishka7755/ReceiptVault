@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockExpensesApi } from './expenses_mocks.js';
 
 test.describe('MOTION.md checks for C02', () => {
   test('reducedMotion no-preference plays rv-rise-fade (700ms) and rv-drawer-slide (200ms)', async ({
@@ -98,7 +99,7 @@ test.describe('MOTION.md checks for C06 (/app/add)', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ items: [] }),
+        body: JSON.stringify({ categories: [] }),
       });
     });
 
@@ -254,6 +255,53 @@ test.describe('MOTION.md checks for C07 (/app and /app/budgets)', () => {
       ]),
     );
 
+    await context.close();
+  });
+});
+
+test.describe('MOTION.md checks for C08 (/app/expenses)', () => {
+  const animations = (page) =>
+    page.evaluate(() =>
+      document.getAnimations().map((a) => ({
+        name: a.animationName,
+        duration: a.effect?.getComputedTiming().duration,
+        delay: a.effect?.getComputedTiming().delay,
+      })),
+    );
+
+  test('sections rise once on opening and never again while searching', async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await mockExpensesApi(page);
+    await page.addInitScript(() => {
+      window.risen = 0;
+      document.addEventListener('animationstart', (e) => {
+        if (e.animationName === 'rv-rise-fade') window.risen += 1;
+      });
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/app/expenses');
+    await page.locator('#search-expenses').waitFor();
+    const opening = await animations(page);
+    for (const delay of [0, 150, 300]) {
+      expect(opening).toContainEqual({ name: 'rv-rise-fade', duration: 700, delay });
+    }
+
+    await page.waitForTimeout(1200);
+    const risen = await page.evaluate(() => window.risen);
+    await page.fill('#search-expenses', 'chai');
+    await expect(page).toHaveURL(/q=chai/);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.risen)).toBe(risen);
+    await context.close();
+  });
+
+  test('reduced motion turns it off', async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await mockExpensesApi(page);
+    await page.goto('/app/expenses', { waitUntil: 'networkidle' });
+    expect((await animations(page)).map((a) => a.name)).toEqual([]);
     await context.close();
   });
 });

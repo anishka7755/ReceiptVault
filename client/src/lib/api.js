@@ -10,6 +10,26 @@ export class ApiError extends Error {
   }
 }
 
+/** Plain words for any failed request. */
+export function mapClientError(err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'You appear to be offline. Check your connection and try again.';
+  }
+  if (err instanceof ApiError) {
+    if (err.status === 401) {
+      return 'Your session expired. Please sign in again.';
+    }
+    if (err.status === 502) {
+      return 'Upload failed. Please try again.';
+    }
+    if (err.status === 503) {
+      return 'AI is temporarily unavailable. Please try again in a moment.';
+    }
+    return err.message || 'Something went wrong. Please try again.';
+  }
+  return 'Could not reach the server. Please try again.';
+}
+
 export function setAccessToken(token) {
   accessToken = token || null;
 }
@@ -64,7 +84,9 @@ export async function refreshAccessToken() {
   return refreshPromise;
 }
 
+/** Pass { as: 'blob' } for files. Everything else is read as JSON. */
 export async function apiFetch(path, options = {}, _retried = false) {
+  const { as = 'json', ...fetchOptions } = options;
   const headers = new Headers(options.headers || {});
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
@@ -74,7 +96,7 @@ export async function apiFetch(path, options = {}, _retried = false) {
   }
 
   const res = await fetch(`/api${path}`, {
-    ...options,
+    ...fetchOptions,
     headers,
     credentials: 'include',
   });
@@ -99,5 +121,5 @@ export async function apiFetch(path, options = {}, _retried = false) {
     return null;
   }
 
-  return res.json();
+  return as === 'blob' ? res.blob() : res.json();
 }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch, refreshAccessToken, setAccessToken } from './api.js';
+import { clearRecentSearches } from './expenseSearch.js';
 
 const AuthContext = createContext(null);
 
@@ -46,15 +47,17 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const userId = user?.id;
   const logout = useCallback(async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } finally {
+      clearRecentSearches(userId);
       setAccessToken(null);
       setUser(null);
       setStatus('unauthenticated');
     }
-  }, []);
+  }, [userId]);
 
   const value = {
     user,
