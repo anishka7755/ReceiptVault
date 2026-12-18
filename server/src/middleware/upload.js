@@ -75,3 +75,27 @@ export function uploadImage(req, res, next) {
     }
   });
 }
+
+const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // a little over 2 minutes
+const audioUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_AUDIO_BYTES, files: 1 },
+}).single('audio');
+
+/** A WAV voice note, kept in memory only and never stored. */
+export function uploadAudio(req, res, next) {
+  audioUpload(req, res, async (err) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') {
+      return next(new AppError(413, 'FILE_TOO_LARGE', 'Keep voice notes under 2 minutes.'));
+    }
+    if (err || !req.file) {
+      return next(new AppError(400, 'VALIDATION', 'Please record a voice note.'));
+    }
+    const type = await fileTypeFromBuffer(req.file.buffer).catch(() => null);
+    if (type?.ext !== 'wav') {
+      return next(new AppError(415, 'BAD_FILE_TYPE', 'That recording could not be read.'));
+    }
+    req.audio = req.file.buffer;
+    return next();
+  });
+}

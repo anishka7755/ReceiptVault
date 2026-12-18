@@ -45,7 +45,7 @@ function Suggestion({ item, onHide, onChanged }) {
     });
 
   return (
-    <li className="flex flex-col justify-between gap-gutter-md py-gutter-md first:pt-0 last:pb-0">
+    <li className="flex flex-col justify-between gap-gutter-md py-gutter-md first:pt-0 last:pb-0 lg:py-0 lg:px-gutter-lg lg:first:pl-0 lg:last:pr-0">
       <p role="status" className="font-title text-title-md text-on-card text-balance [overflow-wrap:anywhere]">
         {reply
           ? reply.message
@@ -106,18 +106,18 @@ export default function SuggestionsCard({ items, onHide, onChanged }) {
   return (
     <section
       aria-labelledby="suggested-heading"
-      className="lg:col-span-5 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs h-full"
+      className="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
     >
       <h2
         id="suggested-heading"
-        className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary"
+        className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface-variant"
       >
         <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
           auto_awesome
         </span>
         Suggested for you
       </h2>
-      <ul className="flex-1 flex flex-col divide-y divide-outline-variant">
+      <ul className="grid grid-cols-1 lg:grid-flow-col lg:auto-cols-fr divide-y lg:divide-y-0 lg:divide-x divide-outline-variant">
         {items.map((item) => (
           <Suggestion key={item.key} item={item} onHide={onHide} onChanged={onChanged} />
         ))}

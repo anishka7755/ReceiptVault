@@ -101,7 +101,7 @@ describe('C04 text/voice intake, replies, answer, resolve, edit, delete, isolati
 
     expect(textRes.status).toBe(200);
     expect(textRes.body.kind).toBe('logged');
-    expect(textRes.body.message).toMatch(/^Done ✓ ₹180 at Blue Kettle Cafe · Food · \d{4}-\d{2}-\d{2}$/);
+    expect(textRes.body.message).toMatch(/^Done ✓ ₹180 at Blue Kettle Cafe · Food · \d{1,2} [A-Z][a-z]{2} \d{4}$/);
     expect(textRes.body.question).toBeUndefined();
     expect(textRes.body.duplicateOf).toBeUndefined();
     expect(textRes.body.actions).toEqual(['undo', 'edit']);

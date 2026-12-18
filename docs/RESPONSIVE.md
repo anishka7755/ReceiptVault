@@ -4,11 +4,11 @@ Every page, state, modal, chart, table and message must work at any width from 3
 
 ## Layout
 - Mobile first. Use the design breakpoints: sm 640, md 768, lg 1024, xl 1280.
-- Below 1024px: top bar with menu button, drawer sidebar with backdrop, focus trapped, closes on navigation, Escape and backdrop. 1024px up: fixed 280px sidebar.
+- Below 1024px: top bar with Settings, and a bottom tab bar that respects the safe area and steps aside while the keyboard is open. 1024px up: fixed 256px sidebar.
 - No horizontal page scroll. Only chip rows may scroll sideways inside their own box.
 - Content max width as in the design; centred on large screens.
 - Tables become cards below lg. Grids drop to one or two columns.
-- Modals: full screen below sm, scroll inside, close button always reachable.
+- Dialogs: a bottom sheet below sm, at most 92% of the height, scroll inside, close button always reachable.
 - Use min-h-dvh, safe-area insets, and keep the Add expense input visible when the phone keyboard opens.
 
 ## Touch and text

@@ -81,7 +81,7 @@ export default function CameraModal({ onClose, onPhoto }) {
             type="button"
             disabled={!ready}
             onClick={handleCapture}
-            className="rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:opacity-90 disabled:opacity-60"
+            className="rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:bg-lime-hover disabled:opacity-60"
           >
             Take photo
           </button>

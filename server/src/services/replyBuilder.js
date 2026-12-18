@@ -1,4 +1,13 @@
 import { getZonedParts } from '../rules/date.js';
+import { groupIndian } from '../rules/searchQuery.js';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** '2026-11-26' -> '26 Nov 2026' */
+function formatDateDisplay(ymd) {
+  const [year, month, day] = ymd.split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
 
 function pad2(n) {
   return String(n).padStart(2, '0');
@@ -16,7 +25,7 @@ function getTodayAndYesterdayYmd(timezone = 'Asia/Kolkata', now = new Date()) {
 function formatAmountDisplay(amount) {
   if (amount == null) return '';
   const str = String(amount);
-  return str.endsWith('.00') ? str.slice(0, -3) : str;
+  return groupIndian(str.endsWith('.00') ? str.slice(0, -3) : str);
 }
 
 const HELD_MESSAGES = {
@@ -58,7 +67,7 @@ export function buildReply({
       parts.push(expense.category.name);
     }
     if (expense.expenseDate) {
-      parts.push(expense.expenseDate);
+      parts.push(formatDateDisplay(expense.expenseDate));
     }
     return {
       kind: 'logged',
@@ -75,7 +84,7 @@ export function buildReply({
     } else {
       const amt = formatAmountDisplay(expense.amount);
       const merchantPart = expense.merchant ? ` at ${expense.merchant}` : '';
-      const datePart = expense.expenseDate ? ` on ${expense.expenseDate}` : '';
+      const datePart = expense.expenseDate ? ` on ${formatDateDisplay(expense.expenseDate)}` : '';
       message = `This looks like ₹${amt}${merchantPart}${datePart}. Is it a second payment?`;
     }
     return {

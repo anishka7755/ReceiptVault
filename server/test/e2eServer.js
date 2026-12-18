@@ -39,3 +39,5 @@ const app = createApp({
   disableRateLimit: true,
 });
 const server = app.listen(0, '127.0.0.1', () => console.log(`PORT=${server.address().port}`));
+// The test reuses connections. Node's default closes an idle one after 5 seconds, mid-request
+server.keepAliveTimeout = 120000;

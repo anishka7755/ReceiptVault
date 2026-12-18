@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import CategoriesModal from '../components/CategoriesModal.jsx';
 import DeleteDataModal from '../components/DeleteDataModal.jsx';
 import { apiFetch, mapClientError } from '../lib/api.js';
@@ -9,7 +9,7 @@ import { formatINR } from '../lib/format.js';
 import { timezoneOptions } from '../lib/timezones.js';
 
 const CARD =
-  'bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md';
+  'bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md';
 const SELECT =
   'w-full truncate rounded-md border border-outline bg-surface pl-gutter-md pr-10 py-gutter-xs lg:py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary min-h-[44px]';
 const SMALL_PILL =
@@ -33,13 +33,19 @@ function Toggle({ label, hint, on, disabled, onChange, divided }) {
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!on)}
-        className={`rv-toggle-btn inline-flex items-center justify-center rounded-full px-gutter-md py-gutter-xs font-label text-label-sm shrink-0 min-h-[44px] min-w-[44px] lg:min-h-0 ${
-          on
-            ? 'bg-primary text-on-primary'
-            : 'bg-surface-container text-on-surface-variant border border-outline'
-        }`}
+        className="rv-toggle-btn no-press inline-flex items-center justify-center shrink-0 min-h-[44px] min-w-[52px] rounded-full disabled:opacity-60"
       >
-        {on ? 'On' : 'Paused'}
+        <span
+          className={`relative w-[48px] h-[28px] rounded-full transition-colors duration-state-change ${
+            on ? 'bg-hero-green' : 'bg-outline'
+          }`}
+        >
+          <span
+            className={`absolute top-[3px] left-[3px] w-[22px] h-[22px] rounded-full bg-white shadow-card transition-transform duration-surface-enter ease-surface-enter ${
+              on ? 'translate-x-[20px]' : ''
+            }`}
+          />
+        </span>
       </button>
     </div>
   );
@@ -114,7 +120,8 @@ function LearnedHabits({ habits, busyKey, onForget, onAllow }) {
 }
 
 export default function SettingsPage() {
-  const { user, updateUser, endSession } = useAuth();
+  const { user, updateUser, endSession, logout } = useAuth();
+  const navigate = useNavigate();
   const [settings, setSettings] = useState(null);
   const [categories, setCategories] = useState([]);
   const [habits, setHabits] = useState(null);
@@ -192,7 +199,7 @@ export default function SettingsPage() {
     <div className="max-w-4xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
       <header className="rv-rise rv-stagger-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs max-w-prose">
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+          <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
             Settings
           </h1>
           <p className="font-body text-body-lg text-on-surface-variant">
@@ -202,7 +209,7 @@ export default function SettingsPage() {
         <div className="hidden lg:block shrink-0">
           <Link
             to="/app/add"
-            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90"
+            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add
@@ -274,11 +281,7 @@ export default function SettingsPage() {
                 {category.name}
               </span>
             ))}
-            <button
-              type="button"
-              onClick={() => setOpenModal('categories')}
-              className={SMALL_PILL}
-            >
+            <button type="button" onClick={() => setOpenModal('categories')} className={SMALL_PILL}>
               Manage categories and limits
             </button>
           </div>
@@ -319,7 +322,11 @@ export default function SettingsPage() {
           habits={habits}
           busyKey={busyKey}
           onForget={(habit) =>
-            changeHabit(habit, { method: 'DELETE' }, `Forgot ${habit.merchant}. Its expenses are unchanged.`)
+            changeHabit(
+              habit,
+              { method: 'DELETE' },
+              `Forgot ${habit.merchant}. Its expenses are unchanged.`,
+            )
           }
           onAllow={(habit) =>
             changeHabit(
@@ -329,6 +336,29 @@ export default function SettingsPage() {
             )
           }
         />
+      </section>
+
+      <section
+        className={`rv-rise rv-stagger-3 lg:hidden ${CARD} !flex-row items-center justify-between`}
+      >
+        <div className="flex flex-col min-w-0">
+          <span className="font-title text-title-sm text-on-card truncate">
+            {user?.displayName || 'Your account'}
+          </span>
+          <span className="font-body text-body-md text-on-surface-variant truncate">
+            {user?.email}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            await logout();
+            navigate('/signin', { replace: true });
+          }}
+          className={SMALL_PILL}
+        >
+          Sign out
+        </button>
       </section>
 
       <section

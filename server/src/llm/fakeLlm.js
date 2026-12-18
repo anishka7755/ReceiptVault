@@ -31,6 +31,7 @@ export function createFakeProvider({
   model = 'fake-model',
   supportsImages = true,
   handler,
+  onTranscribe = () => '{"transcript": ""}',
 } = {}) {
   let calls = 0;
   return {
@@ -39,6 +40,9 @@ export function createFakeProvider({
     supportsImages,
     get calls() {
       return calls;
+    },
+    async transcribe(args) {
+      return onTranscribe(args);
     },
     async extract(args) {
       calls += 1;

@@ -1,43 +1,46 @@
 import forms from '@tailwindcss/forms';
 import containerQueries from '@tailwindcss/container-queries';
 
-// Exact theme from docs/design/tailwind.config.js
+// Forest Night, refined (docs/DESIGN.md, "Refinement"). Started from docs/design/tailwind.config.js.
 export default {
   darkMode: 'class',
+  // Phones keep a hover state stuck after a tap, so hover styles need a real pointer
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        sidebar: '#0B2314',
-        'on-sidebar': '#F3F8EF',
-        'on-sidebar-muted': '#A8D0AF',
-        'secondary-dark': '#163A22',
+        sidebar: '#0A2014',
+        'on-sidebar': '#F4F8F0',
+        'on-sidebar-muted': '#A3BFA9',
+        'secondary-dark': '#15331F',
         'on-secondary-dark': '#F3F8EF',
         primary: '#163A22',
         'on-primary': '#FFFFFF',
         'primary-container': '#D1FBD7',
         'on-primary-container': '#00210D',
-        'lime-accent': '#B8F25A',
-        'on-lime-accent': '#0B2314',
-        surface: '#F3F8EF',
-        'on-surface': '#0B2314',
-        'on-surface-variant': '#424842',
+        'lime-accent': '#BDEB6A',
+        'lime-hover': '#ADDF55',
+        'on-lime-accent': '#0A2014',
+        surface: '#F5F7F2',
+        'on-surface': '#0E1F15',
+        'on-surface-variant': '#4C594F',
         'surface-container-lowest': '#FFFFFF',
-        'on-card': '#0B2314',
-        'surface-container': '#EDF2E9',
-        'surface-container-high': '#DFE4DB',
-        outline: '#C3C8C0',
-        'outline-variant': '#DFE4DB',
+        'on-card': '#0E1F15',
+        'surface-container': '#EFF3EB',
+        'surface-container-high': '#E3E9DE',
+        outline: '#C6CFC3',
+        'outline-variant': '#E1E7DD',
         'over-budget': '#D9622B',
         'on-over-budget': '#0B2314',
         'over-budget-text': '#A53C02',
         'over-budget-container': '#FFEDE7',
         'on-over-budget-container': '#7E2C00',
-        'review-badge': '#FFE7B0',
+        'review-badge': '#FCE7B8',
         'on-review-badge': '#3C2F07',
         success: '#2A4E34',
         'on-success': '#FFFFFF',
-        'success-container': '#D1FBD7',
+        'success-container': '#DDF3DC',
         'on-success-container': '#00210D',
         'hero-green': '#1F6B35',
       },
@@ -59,7 +62,7 @@ export default {
         'page-margin': '32px',
       },
       fontFamily: {
-        display: ['"Figtree"', 'sans-serif'],
+        display: ['"Source Serif 4 Variable"', 'Georgia', 'serif'],
         headline: ['"Figtree"', 'sans-serif'],
         title: ['"Figtree"', 'sans-serif'],
         body: ['"Figtree"', 'sans-serif'],
@@ -77,6 +80,10 @@ export default {
         'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
         'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
         'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(10,32,20,0.04), 0 12px 28px -18px rgba(10,32,20,0.18)',
+        raised: '0 2px 6px rgba(10,32,20,0.06), 0 24px 48px -20px rgba(10,32,20,0.32)',
       },
       transitionDuration: {
         'state-change': '120ms',

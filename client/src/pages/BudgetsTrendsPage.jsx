@@ -196,7 +196,7 @@ export default function BudgetsTrendsPage() {
       <header className="rv-rise rv-stagger-1 flex flex-col gap-gutter-sm lg:gap-gutter-md">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs max-w-prose">
-            <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+            <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
               Budgets and trends
             </h1>
             <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant">
@@ -214,7 +214,7 @@ export default function BudgetsTrendsPage() {
                 setSelectedMonth(e.target.value);
                 setActiveFilter('all');
               }}
-              className="rounded-full border border-outline bg-surface-container-lowest px-gutter-md py-gutter-xs lg:py-gutter-sm font-label text-[16px] lg:text-label-lg text-on-card focus:border-primary focus:ring-primary min-h-[44px]"
+              className="rounded-full border border-outline bg-surface-container-lowest pl-gutter-md pr-10 py-gutter-xs lg:py-gutter-sm font-label text-[16px] lg:text-label-lg text-on-card focus:border-primary focus:ring-primary min-h-[44px]"
             >
               {monthOptions.map((m) => (
                 <option key={m} value={m}>
@@ -224,7 +224,7 @@ export default function BudgetsTrendsPage() {
             </select>
             <Link
               to="/app/add"
-              className="hidden lg:inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 min-h-[44px]"
+              className="hidden lg:inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover min-h-[44px]"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 add
@@ -280,7 +280,7 @@ export default function BudgetsTrendsPage() {
       {/* Category Budget Bars */}
       <section
         aria-labelledby="cat-budgets-title"
-        className="rv-rise rv-stagger-2 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
+        className="rv-rise rv-stagger-2 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
       >
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 id="cat-budgets-title" className="font-headline text-title-lg text-on-card">
@@ -347,7 +347,7 @@ export default function BudgetsTrendsPage() {
       {/* Daily Line & Six-Month Bars */}
       <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
         {/* Daily Line Chart */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-title-lg text-on-card">Daily spending</h2>
             <p className="font-body text-body-md text-on-surface-variant">
@@ -407,7 +407,7 @@ export default function BudgetsTrendsPage() {
         </section>
 
         {/* Six-Month Bars */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-title-lg text-on-card">Six-month totals</h2>
             <p className="font-body text-body-md text-on-surface-variant">
@@ -458,7 +458,7 @@ export default function BudgetsTrendsPage() {
       {/* Day-of-Week Bars & Time-of-Day Bars */}
       <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
         {/* Day-of-Week Bars */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
           <h2 className="font-headline text-title-lg text-on-card">By day of week</h2>
           <div className="flex flex-col gap-gutter-sm">
             {(patterns?.dayOfWeek || []).map((item) => {
@@ -491,7 +491,7 @@ export default function BudgetsTrendsPage() {
         </section>
 
         {/* Time-of-Day Bars with Unknown */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
           <h2 className="font-headline text-title-lg text-on-card">By time of day</h2>
           <div className="flex flex-col gap-gutter-sm">
             {timeOfDayItems.map((item) => {

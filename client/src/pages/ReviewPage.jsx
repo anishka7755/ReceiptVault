@@ -10,7 +10,7 @@ import { describeReview, reasonLabel } from '../lib/reviewReasons.js';
 
 const BUTTON =
   'inline-flex items-center justify-center rounded-full px-gutter-md py-gutter-xs lg:px-gutter-lg lg:py-gutter-sm font-label text-label-lg disabled:opacity-60 min-h-[44px] lg:min-h-0';
-const PRIMARY = `${BUTTON} bg-lime-accent text-on-lime-accent hover:opacity-90`;
+const PRIMARY = `${BUTTON} bg-lime-accent text-on-lime-accent hover:bg-lime-hover`;
 const SECONDARY = `${BUTTON} bg-surface-container-lowest text-on-card border border-outline hover:bg-surface-container`;
 const AMOUNT_REASONS = ['MISSING_AMOUNT', 'UNGROUNDED_AMOUNT'];
 
@@ -82,7 +82,7 @@ function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProo
   }
 
   return (
-    <article className="rv-review-card bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+    <article className="rv-review-card bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <span className="inline-flex items-center rounded-full bg-review-badge text-on-review-badge px-gutter-md py-gutter-xs font-label text-label-sm">
           {reasonLabel(item.reviewReason)}
@@ -161,7 +161,7 @@ function AllClear() {
   return (
     <section
       id="all-clear-state"
-      className="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col items-center text-center gap-gutter-md"
+      className="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg lg:p-gutter-xl flex flex-col items-center text-center gap-gutter-md"
     >
       <div className="w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
         <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
@@ -250,7 +250,7 @@ export default function ReviewPage() {
     <div className="max-w-5xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-xl">
       <header className="rv-rise rv-stagger-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs max-w-prose">
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+          <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
             Review
           </h1>
           <p className="font-body text-body-lg text-on-surface-variant">
@@ -260,7 +260,7 @@ export default function ReviewPage() {
         <div className="hidden lg:block shrink-0">
           <Link
             to="/app/add"
-            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90"
+            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add

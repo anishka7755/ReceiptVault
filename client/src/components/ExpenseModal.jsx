@@ -166,7 +166,7 @@ function AttachReceipt({ expense, onAttached }) {
         type="button"
         disabled={pending}
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs font-label text-label-lg hover:opacity-90 disabled:opacity-60 min-h-[44px]"
+        className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-lime-hover disabled:opacity-60 min-h-[44px]"
       >
         <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
           attach_file

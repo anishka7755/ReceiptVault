@@ -217,63 +217,88 @@ test.describe('C06 Add expense screen', () => {
     expect(imageCalled).toBe(true);
   });
 
-  test('the mic keeps listening through pauses until Stop', async ({ page }) => {
-    await page.addInitScript(() => {
-      window.sessions = [];
-      window.SpeechRecognition = class {
-        start() {
-          window.sessions.push(this);
-        }
-        stop() {}
-        hear(...phrases) {
-          this.onresult({ results: phrases.map((transcript) => [{ transcript }]) });
-        }
+  /** A microphone that plays a tone, so the real recorder and WAV code run. */
+  const fakeMicrophone = (page) =>
+    page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const context = new AudioContext();
+        await context.resume();
+        const tone = context.createOscillator();
+        const out = context.createMediaStreamDestination();
+        tone.connect(out);
+        tone.start();
+        window.micStream = out.stream;
+        return out.stream;
       };
     });
+  const isMicOff = (page) =>
+    page.evaluate(() => window.micStream.getTracks().every((t) => t.readyState === 'ended'));
+
+  test('voice is recorded until Done, then lands in the box to check', async ({ page }) => {
+    await fakeMicrophone(page);
     await mockAuthAndCategories(page);
+    let wav;
+    await page.route('**/api/intake/transcribe', (route) => {
+      const body = route.request().postDataBuffer();
+      wav = body.subarray(body.indexOf('RIFF'));
+      return route.fulfill({ json: { transcript: 'samosa 30 and auto 80' } });
+    });
     const sent = [];
     await page.route('**/api/intake/voice', (route) => {
       sent.push(route.request().postDataJSON());
       return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ kind: 'logged', message: 'Done', expense: { id: 'e1' }, actions: [] }),
+        json: { kind: 'logged', message: 'Done', expense: { id: 'e1' }, actions: [] },
       });
     });
-    const box = page.locator('#expense-chat-input');
-    const last = (method, ...args) =>
-      page.evaluate(([name, values]) => window.sessions.at(-1)[name](...values), [method, args]);
 
     await page.goto('/app/add', { waitUntil: 'networkidle' });
+    const box = page.locator('#expense-chat-input');
+    await box.fill('today chai 20');
     await page.getByRole('button', { name: 'Speak' }).click();
-    await last('hear', 'today chai 20', 'samosa 30');
-    await expect(box).toHaveValue('today chai 20 samosa 30');
+    await expect(page.getByText('Listening', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('voice-levels').locator('span').nth(10)).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Done' }).click();
 
-    // The browser ends the session after a pause. A silent one must not stop it either
-    await last('onend');
-    await expect.poll(() => page.evaluate(() => window.sessions.length)).toBe(2);
-    await last('onerror', { error: 'no-speech' });
-    await last('onend');
-    await expect.poll(() => page.evaluate(() => window.sessions.length)).toBe(3);
-    await last('hear', 'and auto 80');
     await expect(box).toHaveValue('today chai 20 samosa 30 and auto 80');
-
-    await page.getByRole('button', { name: 'Stop' }).click();
-    await last('onend');
-    await page.waitForTimeout(400);
-    expect(await page.evaluate(() => window.sessions.length)).toBe(3);
+    await expect(box).toBeFocused();
+    expect(await isMicOff(page)).toBe(true);
+    expect(wav.readUInt32LE(24)).toBe(16000); // sample rate
+    expect(wav.readUInt16LE(22)).toBe(1); // one channel
+    expect(wav.readUInt32LE(40) / 32000).toBeGreaterThan(1.2); // seconds
     await page.getByRole('button', { name: 'Send' }).click();
     await expect.poll(() => sent).toEqual([{ transcript: 'today chai 20 samosa 30 and auto 80' }]);
   });
 
+  test('silence, a busy service and Cancel are all handled', async ({ page }) => {
+    await fakeMicrophone(page);
+    await mockAuthAndCategories(page);
+    let answer = { json: { transcript: '' } };
+    await page.route('**/api/intake/transcribe', (route) => route.fulfill(answer));
+    await page.goto('/app/add', { waitUntil: 'networkidle' });
+    const record = async (finish) => {
+      await page.getByRole('button', { name: 'Speak' }).click();
+      await expect(page.getByText('Listening', { exact: true })).toBeVisible();
+      await page.waitForTimeout(400);
+      await page.getByRole('button', { name: finish }).click();
+    };
+    await record('Done');
+    await expect(page.getByText('I could not hear any words.')).toBeVisible();
+
+    const message = 'Voice is busy right now. Try again, or type instead.';
+    answer = { status: 503, json: { error: { code: 'AI_UNAVAILABLE', message } } };
+    await record('Done');
+    await expect(page.getByText(message)).toBeVisible();
+
+    await record('Cancel');
+    await expect(page.locator('#expense-chat-input')).toBeVisible();
+    expect(await isMicOff(page)).toBe(true);
+  });
+
   test('a blocked microphone is explained', async ({ page }) => {
     await page.addInitScript(() => {
-      window.SpeechRecognition = class {
-        start() {
-          setTimeout(() => this.onerror({ error: 'not-allowed' }), 10);
-        }
-        stop() {}
-      };
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('', 'NotAllowedError'));
     });
     await mockAuthAndCategories(page);
     await page.goto('/app/add', { waitUntil: 'networkidle' });
@@ -330,10 +355,9 @@ test.describe('C06 Add expense screen', () => {
     await expect(page.getByRole('button', { name: 'Remove' })).toBeVisible();
   });
 
-  test('mic button is hidden with hint when SpeechRecognition is unsupported', async ({ page }) => {
+  test('mic button is hidden with a hint when recording is unsupported', async ({ page }) => {
     await page.addInitScript(() => {
-      delete window.SpeechRecognition;
-      delete window.webkitSpeechRecognition;
+      delete window.MediaRecorder;
     });
     await mockAuthAndCategories(page);
 

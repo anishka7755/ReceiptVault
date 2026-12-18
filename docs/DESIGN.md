@@ -1,6 +1,24 @@
-# Design: final and strict
+# Design: Forest Night, refined
 
-The owner's approved design ("Forest Night") is final. Match it exactly. Do not redesign, restyle, reorder, rename, add decoration or substitute components.
+The refinement below is the current design (owner request, 2026-12-18). The exported HTML in docs/design/ is where it started: use it for structure and copy, and this section where they differ.
+
+## Refinement
+| Part | Rule |
+|---|---|
+| Identity | Deep forest green, calm off-white, white cards. Tokens are in client/tailwind.config.js |
+| Lime | Only for the one main action, the current selection on dark, and the mark. Never a large block |
+| Type | Source Serif 4 (font-display) for page titles, home headings and the logo. Figtree for everything else, including money |
+| Cards | White, thin border, shadow-card. shadow-raised only for the statement, dialogs and the home receipt |
+| Ornament | One: the torn receipt edge and perforated line (rv-torn, rv-perforation), only on a receipt or the statement |
+| Logo | components/Logo.jsx, and client/public/favicon.svg |
+| Navigation | Desktop: 256px sidebar. Below 1024px: top bar with Settings, and a bottom tab bar (Home, Expenses, Add, Review, Budgets) |
+| Dashboard | One dark statement (spent, left to spend, with receipt) beside Quick add, then suggestions, budgets, recent entries |
+| All expenses | The search box is always visible. Filters fold away and start closed on phones |
+| Dialogs | components/Modal.jsx for all of them: a sheet from the bottom on phones, centred from 640px |
+| Switches | Real switches, not On and Paused pills |
+| Icons | client/src/assets/icons.woff2 holds only the icons in use. After adding one, run scripts/subset-icons.py |
+| Focus | Visible ring everywhere: green on light, lime inside .on-dark |
+Avoid: small labels above headings, gradient text, glass effects, rows of identical icon cards, and coloured bars on one side of a box.
 
 ## Source files (HTML only, in priority order)
 The design is the HTML. There are no design images, and none should be added.

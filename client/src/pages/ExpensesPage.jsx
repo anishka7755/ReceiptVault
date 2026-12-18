@@ -29,8 +29,7 @@ const PILL =
 
 // Read the live URL: the router's own copy can lag by a render, and two quick changes would
 // then overwrite each other.
-const nextParams = (changes) =>
-  changeParams(new URLSearchParams(window.location.search), changes);
+const nextParams = (changes) => changeParams(new URLSearchParams(window.location.search), changes);
 
 /** Loads the page of results for the current URL and cancels the previous request. */
 function useExpenses(path, query) {
@@ -103,7 +102,9 @@ export default function ExpensesPage() {
   );
 
   const [text, setText] = useState(filters.q);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(
+    () => window.matchMedia('(min-width: 1024px)').matches,
+  );
   const [categories, setCategories] = useState([]);
   const [recent, setRecent] = useState(() => getRecentSearches(userId));
   const { refreshStats } = useOutletContext();
@@ -162,9 +163,7 @@ export default function ExpensesPage() {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target.closest?.('input, textarea, select, [role="dialog"]')) return;
       e.preventDefault();
-      setPanelOpen(true);
-      // Wait for a closed panel to be shown before focusing the box inside it.
-      requestAnimationFrame(() => searchRef.current?.focus());
+      searchRef.current?.focus();
     }
     document.addEventListener('keydown', handleSlash);
     return () => document.removeEventListener('keydown', handleSlash);
@@ -185,7 +184,8 @@ export default function ExpensesPage() {
   }, [pastLastPage, pageCount, update]);
 
   const interpreted = data?.interpreted ?? [];
-  const hasFilters = Boolean(filters.dates || filters.category || filters.show);
+  const filterCount = [filters.dates, filters.category, filters.show].filter(Boolean).length;
+  const hasFilters = filterCount > 0;
   const hasDates = Boolean(filters.dates) || interpreted.some((part) => part.kind === 'date');
   const isNewUser = data && total === 0 && !filters.q && !hasFilters;
   const summary = data
@@ -237,7 +237,7 @@ export default function ExpensesPage() {
     <div className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
       <header className="rv-rise rv-stagger-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs max-w-prose">
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+          <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
             All expenses
           </h1>
           <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant">
@@ -248,7 +248,7 @@ export default function ExpensesPage() {
         <div className="hidden lg:block shrink-0">
           <Link
             to="/app/add"
-            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90"
+            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add
@@ -267,15 +267,15 @@ export default function ExpensesPage() {
           <button
             id="toggle-filters-btn"
             type="button"
-            aria-expanded={panelOpen}
+            aria-expanded={filtersOpen}
             aria-controls="filters-panel"
-            onClick={() => setPanelOpen((open) => !open)}
+            onClick={() => setFiltersOpen((open) => !open)}
             className={PILL}
           >
             <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              search
+              tune
             </span>
-            <span>Search &amp; filters</span>
+            <span>{filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}</span>
           </button>
           <span
             role="status"
@@ -299,11 +299,12 @@ export default function ExpensesPage() {
         </div>
 
         <div
-          id="filters-panel"
-          className={`${panelOpen ? 'flex' : 'hidden'} bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex-col gap-gutter-md`}
+          className={`flex bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex-col gap-gutter-md`}
         >
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-gutter-sm lg:gap-gutter-md items-end">
-            <div className="flex flex-col gap-gutter-xs col-span-2">
+            <div
+              className={`flex flex-col gap-gutter-xs col-span-2 ${filtersOpen ? '' : 'lg:col-span-5'}`}
+            >
               <label htmlFor="search-expenses" className="font-label text-label-lg text-on-card">
                 Search
               </label>
@@ -316,41 +317,43 @@ export default function ExpensesPage() {
                 onPickRecent={(search) => update({ q: search })}
               />
             </div>
-            <FilterSelect
-              id="filter-dates"
-              label="Dates"
-              value={filters.dates}
-              onChange={(dates) => update({ dates })}
-              options={dateOptions(today, filters.dates)}
-            />
-            <FilterSelect
-              id="filter-category"
-              label="Category"
-              value={filters.category}
-              onChange={(category) => update({ category })}
-              options={[
-                { value: '', label: 'All categories' },
-                ...categories.map((c) => ({ value: c.id, label: c.name })),
-                { value: 'none', label: 'Uncategorized' },
-              ]}
-            />
-            <FilterSelect
-              id="filter-receipt"
-              label="Status &amp; receipt"
-              value={filters.show}
-              onChange={(show) => update({ show })}
-              options={SHOW_OPTIONS}
-              className="col-span-2 lg:col-span-1"
-            />
-            {/* The table headers sort from lg up; cards have no headers */}
-            <FilterSelect
-              id="sort-expenses"
-              label="Sort by"
-              value={filters.sort}
-              onChange={(sort) => update({ sort })}
-              options={SORT_OPTIONS}
-              className="col-span-2 lg:hidden"
-            />
+            <div id="filters-panel" className={filtersOpen ? 'contents' : 'hidden'}>
+              <FilterSelect
+                id="filter-dates"
+                label="Dates"
+                value={filters.dates}
+                onChange={(dates) => update({ dates })}
+                options={dateOptions(today, filters.dates)}
+              />
+              <FilterSelect
+                id="filter-category"
+                label="Category"
+                value={filters.category}
+                onChange={(category) => update({ category })}
+                options={[
+                  { value: '', label: 'All categories' },
+                  ...categories.map((c) => ({ value: c.id, label: c.name })),
+                  { value: 'none', label: 'Uncategorized' },
+                ]}
+              />
+              <FilterSelect
+                id="filter-receipt"
+                label="Status &amp; receipt"
+                value={filters.show}
+                onChange={(show) => update({ show })}
+                options={SHOW_OPTIONS}
+                className="col-span-2 lg:col-span-1"
+              />
+              {/* The table headers sort from lg up; cards have no headers */}
+              <FilterSelect
+                id="sort-expenses"
+                label="Sort by"
+                value={filters.sort}
+                onChange={(sort) => update({ sort })}
+                options={SORT_OPTIONS}
+                className="col-span-2 lg:hidden"
+              />
+            </div>
           </div>
 
           {interpreted.length > 0 && (
@@ -407,7 +410,7 @@ export default function ExpensesPage() {
           ref={tableRef}
           aria-label="Expenses table"
           aria-busy={loading}
-          className="rv-rise rv-stagger-3 scroll-mt-20 lg:scroll-mt-gutter-md bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl overflow-hidden"
+          className="rv-rise rv-stagger-3 scroll-mt-20 lg:scroll-mt-gutter-md bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card overflow-hidden"
         >
           {!data && <ListSkeleton />}
 
@@ -452,7 +455,7 @@ export default function ExpensesPage() {
               </div>
               <Link
                 to="/app/add"
-                className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 min-h-[44px]"
+                className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover min-h-[44px]"
               >
                 Add expense
               </Link>

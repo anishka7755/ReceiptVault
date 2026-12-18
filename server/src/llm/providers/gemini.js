@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type, createPartFromBase64, createPartFromText } from '@google/genai';
+import { TRANSCRIBE_PROMPT } from '../prompts/transcribe.js';
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_BACKUP_MODELS = 'gemini-3.1-flash-lite,gemini-3.5-flash-lite';
@@ -55,62 +56,61 @@ export function createGeminiProvider({
   apiKey = process.env.GEMINI_API_KEY,
   model = process.env.GEMINI_MODEL || DEFAULT_MODEL,
 } = {}) {
+  async function generate(contents, config, timeoutMs) {
+    if (!apiKey) {
+      throw Object.assign(new Error('GEMINI_API_KEY is not configured'), { kind: 'UNAVAILABLE' });
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await new GoogleGenAI({ apiKey }).models.generateContent({
+        model,
+        contents,
+        config: {
+          ...config,
+          temperature: 0,
+          responseMimeType: 'application/json',
+          abortSignal: controller.signal,
+        },
+      });
+      return response?.text ?? '';
+    } catch (err) {
+      // The SDK hides an abort inside a plain error, so ask our own timer instead
+      const { kind, status } = controller.signal.aborted
+        ? { kind: 'TIMEOUT', status: null }
+        : classifyError(err);
+      throw Object.assign(new Error(err?.message || 'Gemini request failed'), { kind, status });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return {
     name: 'gemini',
     model,
     supportsImages: true,
 
-    async extract({ systemPrompt, fewShot, userMessage, image, timeoutMs }) {
-      if (!apiKey) {
-        const err = new Error('GEMINI_API_KEY is not configured');
-        err.kind = 'UNAVAILABLE';
-        throw err;
-      }
-
-      const ai = new GoogleGenAI({ apiKey });
-      const contents = [];
-      for (const ex of fewShot) {
-        contents.push({ role: 'user', parts: [createPartFromText(ex.user)] });
-        contents.push({ role: 'model', parts: [createPartFromText(ex.assistant)] });
-      }
-
-      const userParts = [createPartFromText(userMessage)];
+    extract({ systemPrompt, fewShot, userMessage, image, timeoutMs }) {
+      const contents = fewShot.flatMap((example) => [
+        { role: 'user', parts: [createPartFromText(example.user)] },
+        { role: 'model', parts: [createPartFromText(example.assistant)] },
+      ]);
+      const parts = [createPartFromText(userMessage)];
       if (image) {
-        const base64 = Buffer.isBuffer(image.buffer)
-          ? image.buffer.toString('base64')
-          : image.base64;
-        userParts.push(createPartFromBase64(base64, image.mimeType));
+        parts.push(createPartFromBase64(image.buffer.toString('base64'), image.mimeType));
       }
-      contents.push({ role: 'user', parts: userParts });
+      contents.push({ role: 'user', parts });
+      const config = { systemInstruction: systemPrompt, responseSchema: RESPONSE_SCHEMA };
+      return generate(contents, config, timeoutMs);
+    },
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            systemInstruction: systemPrompt,
-            temperature: 0,
-            responseMimeType: 'application/json',
-            responseSchema: RESPONSE_SCHEMA,
-            abortSignal: controller.signal,
-          },
-        });
-        return response?.text ?? '';
-      } catch (err) {
-        // The SDK hides an abort inside a plain error, so ask our own timer instead
-        const { kind, status } = controller.signal.aborted
-          ? { kind: 'TIMEOUT', status: null }
-          : classifyError(err);
-        const wrapped = new Error(err?.message || 'Gemini request failed');
-        wrapped.kind = kind;
-        wrapped.status = status;
-        throw wrapped;
-      } finally {
-        clearTimeout(timer);
-      }
+    transcribe({ audio, timeoutMs }) {
+      const parts = [
+        createPartFromText(TRANSCRIBE_PROMPT),
+        createPartFromBase64(audio.toString('base64'), 'audio/wav'),
+      ];
+      const config = { responseSchema: object({ transcript: { type: Type.STRING } }) };
+      return generate([{ role: 'user', parts }], config, timeoutMs);
     },
   };
 }

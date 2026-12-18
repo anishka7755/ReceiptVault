@@ -53,7 +53,7 @@ export default function SearchBox({ inputRef, value, onChange, onCommit, recent,
         </button>
       )}
       {showRecent && (
-        <div className="absolute z-20 top-full inset-x-0 mt-gutter-xs bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-sm flex flex-col">
+        <div className="absolute z-20 top-full inset-x-0 mt-gutter-xs bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-sm flex flex-col">
           <span className="px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface-variant">
             Recent searches
           </span>

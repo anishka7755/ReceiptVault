@@ -17,3 +17,6 @@
 | 2026-12-18 | C03 | Only one expense was recorded per message | Prompt v1 and its schema allowed one | Prompt v2 returns a list |
 | 2026-12-18 | C06 | Voice stopped after a pause | Speech recognition ran once, without continuous mode or restart | Restart until Stop, keep the words, explain errors |
 | 2026-12-18 | C06 | The "synthetic receipts" in the tests were blank 64px images | Placeholder files | scripts/make-receipts.mjs renders real ones, including a PDF |
+| 2026-12-18 | C06 | Voice still failed after the first fix | It relied on the browser speech service, which differs per browser and drops out | Record the audio and transcribe it with Gemini; refuse silence |
+| 2026-12-18 | C06 | Replies showed dates as 2026-12-18 and ₹1250 | Raw values in the templates | 18 Dec 2026 and ₹1,250 |
+| 2026-12-18 | C01 | Icons appeared late on phones | The icon font was 3.4 MB | Subset of the icons in use, 38 KB |

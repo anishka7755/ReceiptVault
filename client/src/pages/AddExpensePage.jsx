@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import AttachMenu from '../components/AttachMenu.jsx';
 import EditExpenseModal from '../components/EditExpenseModal.jsx';
+import Modal from '../components/Modal.jsx';
 import SharedDateQuestion from '../components/SharedDateQuestion.jsx';
+import VoiceBar from '../components/VoiceBar.jsx';
 import { ApiError, apiFetch, mapClientError } from '../lib/api.js';
+import { formatFullDate, formatINR } from '../lib/format.js';
 import { formatFileSize, isPdf, prepareReceiptFile, validateReceiptFile } from '../lib/receiptFile.js';
 import { reasonLabel } from '../lib/reviewReasons.js';
-import { useSpeech } from '../lib/useSpeech.js';
+import { useRecorder } from '../lib/useRecorder.js';
 
 const MAX_NOTE_CHARS = 1000;
 
@@ -28,92 +31,45 @@ function toMessages(reply) {
   return [...messages, ...notice];
 }
 
-function formatShortDate(isoDate) {
-  if (!isoDate) return '—';
-  const [y, m, d] = isoDate.split('-').map(Number);
-  if (!y || !m || !d) return isoDate;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${d} ${months[m - 1] || m} ${y}`;
-}
-
 
 function DuplicateEarlierModal({ duplicateOf, onClose }) {
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-sidebar/60 flex items-center justify-center sm:p-gutter-md"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="earlier-expense-title"
-    >
-      <div className="bg-surface-container-lowest text-on-card w-full h-full sm:h-auto sm:max-w-md sm:rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md overflow-y-auto">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 id="earlier-expense-title" className="font-headline text-title-lg text-on-card">
-            Earlier entry
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="inline-flex items-center justify-center rounded-lg border border-outline bg-surface-container-lowest text-on-card min-w-[44px] min-h-[44px] hover:bg-surface-container"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
-          </button>
+    <Modal title="Earlier entry" onClose={onClose}>
+      <dl className="grid grid-cols-2 gap-gutter-sm bg-surface rounded-xl border border-outline-variant p-gutter-md">
+        <div>
+          <dt className="font-label text-label-sm text-on-surface-variant">Amount</dt>
+          <dd className="font-title text-title-md text-on-surface tabular-nums">
+            {duplicateOf?.amount ? formatINR(duplicateOf.amount) : '—'}
+          </dd>
         </div>
-
-        <dl className="grid grid-cols-2 gap-gutter-sm bg-surface rounded-xl border border-outline-variant p-gutter-md">
-          <div>
-            <dt className="font-label text-label-sm text-on-surface-variant">Amount</dt>
-            <dd className="font-title text-title-md text-on-surface tabular-nums">
-              {duplicateOf?.amount ? `₹${duplicateOf.amount}` : '—'}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-label text-label-sm text-on-surface-variant">Date</dt>
-            <dd className="font-body text-body-md text-on-surface">
-              {formatShortDate(duplicateOf?.expenseDate)}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-label text-label-sm text-on-surface-variant">Place</dt>
+        <div>
+          <dt className="font-label text-label-sm text-on-surface-variant">Date</dt>
+          <dd className="font-body text-body-md text-on-surface">
+            {formatFullDate(duplicateOf?.expenseDate)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-label text-label-sm text-on-surface-variant">Place</dt>
+          <dd className="font-body text-body-md text-on-surface break-words">
+            {duplicateOf?.merchant || '—'}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-label text-label-sm text-on-surface-variant">Category</dt>
+          <dd className="font-body text-body-md text-on-surface">
+            {duplicateOf?.category?.name || 'Uncategorized'}
+          </dd>
+        </div>
+        {duplicateOf?.note && (
+          <div className="col-span-2">
+            <dt className="font-label text-label-sm text-on-surface-variant">Note</dt>
             <dd className="font-body text-body-md text-on-surface break-words">
-              {duplicateOf?.merchant || '—'}
+              {duplicateOf.note}
             </dd>
           </div>
-          <div>
-            <dt className="font-label text-label-sm text-on-surface-variant">Category</dt>
-            <dd className="font-body text-body-md text-on-surface">
-              {duplicateOf?.category?.name || 'Uncategorized'}
-            </dd>
-          </div>
-          {duplicateOf?.note && (
-            <div className="col-span-2">
-              <dt className="font-label text-label-sm text-on-surface-variant">Note</dt>
-              <dd className="font-body text-body-md text-on-surface break-words">
-                {duplicateOf.note}
-              </dd>
-            </div>
-          )}
-        </dl>
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full bg-sidebar text-on-sidebar px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:opacity-90"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+        )}
+      </dl>
+    </Modal>
   );
 }
 
@@ -157,10 +113,20 @@ export default function AddExpensePage() {
   const msgCounterRef = useRef(0);
   const streamEndRef = useRef(null);
 
-  const speech = useSpeech((spoken) => {
+  const focusWhenBack = useRef(false);
+  const recorder = useRecorder((spoken) => {
     usedVoiceRef.current = true;
-    setInputText(spoken.slice(0, MAX_NOTE_CHARS));
+    setInputText((typed) => `${typed.trim()} ${spoken}`.trim().slice(0, MAX_NOTE_CHARS));
+    focusWhenBack.current = true;
   });
+  const isRecording = recorder.status !== 'idle';
+
+  // The words land in the box to be checked, so the cursor goes there too
+  useEffect(() => {
+    if (isRecording || !focusWhenBack.current) return;
+    focusWhenBack.current = false;
+    inputRef.current?.focus();
+  }, [isRecording]);
 
   // The box grows with long messages instead of hiding them
   useEffect(() => {
@@ -168,7 +134,7 @@ export default function AddExpensePage() {
     if (!box) return;
     box.style.height = 'auto';
     box.style.height = `${Math.min(box.scrollHeight + 2, 180)}px`;
-  }, [inputText]);
+  }, [inputText, isRecording]);
 
   useEffect(() => {
     let cancelled = false;
@@ -247,19 +213,9 @@ export default function AddExpensePage() {
     if (file) handleSelectFile(file);
   }
 
-  function handleSpeak() {
-    if (speech.listening) {
-      speech.stop();
-      return;
-    }
-    setComposerError('');
-    speech.start(inputText);
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     if (isPending) return;
-    speech.stop();
 
     const trimmed = inputText.trim();
     if (!trimmed && !attachedFile) {
@@ -411,7 +367,7 @@ export default function AddExpensePage() {
           type: 'reply',
           reply: {
             kind: 'logged',
-            message: `Saved both ✓ ₹${res.expense.amount}${res.expense.merchant ? ` at ${res.expense.merchant}` : ''}`,
+            message: `Saved both ✓ ${formatINR(res.expense.amount)}${res.expense.merchant ? ` at ${res.expense.merchant}` : ''}`,
             expense: res.expense,
             actions: ['undo', 'edit'],
           },
@@ -443,11 +399,11 @@ export default function AddExpensePage() {
   return (
     <div className="max-w-4xl mx-auto px-gutter-md py-gutter-lg lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-lg">
       <header className="rv-rise flex flex-col gap-gutter-xs max-w-prose">
-        <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+        <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
           Add expense
         </h1>
         <p className="font-body text-body-lg text-on-surface-variant">
-          Send a receipt photo, type what you spent, or speak—ReceiptVault records it and asks only if something is unclear.
+          Send a receipt photo, type what you spent, or say it. ReceiptVault records it and asks only if something is unclear.
         </p>
       </header>
 
@@ -458,7 +414,7 @@ export default function AddExpensePage() {
         onDrop={handleDrop}
         className={`rv-rise bg-surface-container-lowest text-on-card border ${
           isDragging ? 'border-primary ring-2 ring-primary/30' : 'border-outline-variant'
-        } rounded-xl p-gutter-lg flex flex-col gap-gutter-lg`}
+        } rounded-xl shadow-card p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-lg`}
       >
         {/* Conversation Stream */}
         <div className="flex flex-col gap-gutter-md min-h-[220px]" aria-live="polite">
@@ -653,7 +609,7 @@ export default function AddExpensePage() {
                               onClick={() => handleAnswer(msg.id, expense.id, field, chip.value)}
                               className={`inline-flex items-center justify-center rounded-full px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] ${
                                 idx === 0
-                                  ? 'bg-lime-accent text-on-lime-accent hover:opacity-90'
+                                  ? 'bg-lime-accent text-on-lime-accent hover:bg-lime-hover'
                                   : 'bg-surface-container-lowest text-on-card border border-outline hover:bg-surface-container'
                               } disabled:opacity-60`}
                             >
@@ -767,7 +723,7 @@ export default function AddExpensePage() {
                         onClick={() =>
                           setEditingItem({ msgId: msg.id, expense, mode: 'resolve' })
                         }
-                        className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] hover:opacity-90"
+                        className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] hover:bg-lime-hover"
                       >
                         <span>Fix now</span>
                       </button>
@@ -845,78 +801,73 @@ export default function AddExpensePage() {
             </p>
           )}
 
-          <label htmlFor="expense-chat-input" className="font-label text-label-lg text-on-card">
-            Describe your expense or attach a receipt
-          </label>
+          {isRecording ? (
+            <VoiceBar recorder={recorder} />
+          ) : (
+            <>
+              <label htmlFor="expense-chat-input" className="font-label text-label-lg text-on-card">
+                Describe your expense or attach a receipt
+              </label>
+              <div className="rounded-xl border border-outline bg-surface transition-colors duration-state-change focus-within:border-primary">
+                <textarea
+                  id="expense-chat-input"
+                  ref={inputRef}
+                  rows={1}
+                  maxLength={MAX_NOTE_CHARS}
+                  enterKeyHint="send"
+                  value={inputText}
+                  onChange={(e) => {
+                    setInputText(e.target.value);
+                    if (!e.target.value) usedVoiceRef.current = false;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      handleSubmit(e);
+                    }
+                  }}
+                  placeholder="Type amount, place, or note..."
+                  className="block w-full resize-none border-0 bg-transparent px-gutter-md pt-gutter-md pb-gutter-xs font-body text-base text-on-surface placeholder:text-on-surface-variant focus:ring-0 min-h-[48px]"
+                />
+                <div className="flex items-center gap-gutter-xs p-gutter-sm">
+                  <AttachMenu onFile={handleSelectFile} />
+                  {recorder.supported && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposerError('');
+                        recorder.start();
+                      }}
+                      className="inline-flex items-center justify-center gap-gutter-xs rounded-full px-[10px] sm:px-gutter-md py-gutter-sm font-label text-label-lg text-on-card min-h-[44px] hover:bg-surface-container-high"
+                    >
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        mic
+                      </span>
+                      <span>Speak</span>
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isPending}
+                    className="ml-auto inline-flex items-center justify-center gap-gutter-xs rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:bg-lime-hover disabled:opacity-60"
+                  >
+                    Send
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
-            <textarea
-              id="expense-chat-input"
-              ref={inputRef}
-              rows={1}
-              maxLength={MAX_NOTE_CHARS}
-              enterKeyHint="send"
-              value={inputText}
-              onChange={(e) => {
-                // Typing takes over from the microphone
-                if (speech.listening) speech.stop();
-                setInputText(e.target.value);
-                if (!e.target.value) usedVoiceRef.current = false;
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) handleSubmit(e);
-              }}
-              placeholder="Type amount, place, or note..."
-              className="flex-1 resize-none rounded-[22px] border border-outline bg-surface px-gutter-md py-[9px] font-body text-base text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary min-h-[44px]"
-            />
-
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <AttachMenu onFile={handleSelectFile} />
-
-              {speech.supported && (
-                <button
-                  type="button"
-                  onClick={handleSpeak}
-                  aria-pressed={speech.listening}
-                  className={`inline-flex items-center justify-center gap-gutter-xs rounded-full border px-gutter-md py-gutter-sm font-label text-label-lg min-h-[44px] ${
-                    speech.listening
-                      ? 'bg-sidebar text-on-sidebar border-sidebar'
-                      : 'bg-surface-container-lowest text-on-card border-outline hover:bg-surface-container'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                    {speech.listening ? 'stop_circle' : 'mic'}
-                  </span>
-                  <span>{speech.listening ? 'Stop' : 'Speak'}</span>
-                </button>
-              )}
-
-              <button
-                type="submit"
-                disabled={isPending}
-                className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:opacity-90 disabled:opacity-60"
-              >
-                <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                  send
-                </span>
-                <span>Send</span>
-              </button>
-            </div>
-          </div>
-
-          {!speech.supported && (
+          {!recorder.supported && (
             <p
               data-testid="voice-unsupported-hint"
               className="font-body text-body-md text-on-surface-variant"
             >
-              Voice input isn&apos;t supported in this browser.
+              This browser cannot record voice. You can type instead.
             </p>
           )}
-          {speech.supported && (speech.listening || speech.hint) && (
-            <p role="status" className="font-body text-body-md text-on-surface-variant">
-              {speech.listening
-                ? 'Listening. Say one or more expenses, then press Stop and check the text.'
-                : speech.hint}
+          {recorder.hint && !isRecording && (
+            <p role="alert" className="font-body text-body-md text-over-budget-text">
+              {recorder.hint}
             </p>
           )}
         </form>
@@ -945,7 +896,7 @@ export default function AddExpensePage() {
                         reply: {
                           ...m.reply,
                           expense: updated,
-                          message: `Updated ✓ ₹${updated.amount}${updated.merchant ? ` at ${updated.merchant}` : ''}`,
+                          message: `Updated ✓ ${formatINR(updated.amount)}${updated.merchant ? ` at ${updated.merchant}` : ''}`,
                         },
                       }
                     : m,

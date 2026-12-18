@@ -36,7 +36,7 @@ export default function SharedDateQuestion({ question, expenses, resolvedState, 
                   disabled={busy}
                   onClick={() => onAnswer(chip.value)}
                   className={
-                    index === 0 ? `${CHIP} bg-lime-accent text-on-lime-accent hover:opacity-90` : OUTLINE
+                    index === 0 ? `${CHIP} bg-lime-accent text-on-lime-accent hover:bg-lime-hover` : OUTLINE
                   }
                 >
                   {chip.label}

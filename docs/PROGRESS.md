@@ -13,8 +13,10 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md).
 - **C10 — Smart suggestions:** `rules/habits.js` (pure thresholds), `services/habitService.js`, `/api/suggestions`, `/api/habits`, usual amount chip, remembered category, Dashboard card, Settings switches and learned list.
 - **C11 — Public home page:** `LandingPage`, `PublicHeader` (left drawer on phones), `styles/motion-home.css` scoped to `.rv-home`.
 - **Add expense fixes (owner request, after C11):** several expenses per message (prompt v2, `buildMultiReply`, `SharedDateQuestion`), backup Gemini models, photos of any type and PDFs, `AttachMenu` + `CameraModal`, `useSpeech`, file storage failure no longer loses the expense.
+- **Voice and design refinement (owner request):** `useRecorder` + `wav.js` + `VoiceBar`, `POST /api/intake/transcribe`, `rules/speech.js`; refined look on every page (DESIGN.md "Refinement"), bottom tab bar, Logo, `ReceiptArt`, dialogs as sheets, shorter motion, small icon font.
 
 ## Decisions and why
+- Voice needs the AI key and a few seconds, but it works the same in every browser and reads amounts as digits. Nothing is logged until the user sends the text.
 - Entries waiting in Review stay out of every total; the Dashboard Spent card shows them on their own line (owner approved 2026-12-18).
 - Several payments on one file share its proof: the first row holds the unique hash, the others use dup_override, so no schema change was needed.
 - PDFs are stored on Cloudinary as authenticated raw files and fetched with a signed API link, because free accounts block PDFs on the CDN. Not yet tested against the real service (see Blockers).
@@ -31,22 +33,19 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md).
 - Tests: `tests/{real_api,home,responsive,motion,expenses}.spec.js`, `tests/expenses_mocks.js`
 
 ## Tests and results
-- `npm test`: 15 files, 190 tests passed. `npm run test:responsive`: 85 passed. `npm run lint`: exited 0.
+- `npm test`: 16 files, 196 tests passed. `npm run test:responsive`: 87 passed. `npm run lint`: exited 0.
+- Real voice check: two synthetic recordings played into Chrome as the microphone were transcribed correctly by the real AI in about 3.5 seconds, and logged as 3 and 2 expenses.
 - Real AI check (synthetic data): 3 expenses from one typed message, 3 from one spoken one, and a receipt photo, a PDF bill and a 3-payment screenshot were all read correctly, in 2 to 5 seconds once the overloaded main model was resting (15 seconds for the first message).
 - **Search speed goal (p95 under 500ms over 5,000 rows) is not met reliably from this machine.** p95 across runs: 415, 444, 583, 611, 949 and 979ms. The database itself takes at most 25ms per query (EXPLAIN ANALYZE); one empty trip to it takes about 90ms, with spikes to 240ms, and a search needs 2 or 3 trips. Measure again in C12 with the server near the database.
 - **Manual checks pending user confirmation** (use `npm run dev` beside `npm run design:preview`, at 1280px and 375px):
   - (C02) Sign up, redirect to `/app`, phone menu, sign out.
-  - (Add expense) After fixing the Cloudinary secret: upload a photo and a PDF, then open both from All expenses. Speak 2 or 3 expenses with pauses. Take a photo on a phone.
+  - (Add expense) After fixing the Cloudinary secret: upload a photo and a PDF, then open both from All expenses. Take a photo on a phone.
   - (C07) Dashboard and Budgets look and motion.
   - (C08) `npm run seed -- <your account email>`, then search on `/app/expenses`.
   - (C09) Review cards, a real receipt in the viewer with zoom, the CSV in Excel or Sheets, Settings.
   - (C10) Suggested card on Dashboard (needs the same shop and amount on 3 of the last 7 days).
   - (C11) Home page and its motion.
-- **Visible differences to approve:**
-  - C08: total and logged sum replace "5 of 25 entries"; sort arrow; "Sort by" below lg; year on older dates; a note line when only the note matched; tighter cells from 1024 to 1279px.
-  - C09: Review cards add View proof, and Edit next to Confirm; discard asks first. The expense window adds Change, Delete and Attach receipt. Settings adds "Manage categories and limits"; Budgets adds "Set limits". Currency is greyed out (read only).
-  - C11: signed-in phones show "Dashboard" in the top bar, as the full label does not fit at 320px.
-  - Sidebar card keeps the live stats from C07 on every page.
+- **Owner to look at:** the refined design on a computer and a real phone, and voice with a real microphone.
 - Monthly limits do not carry over to the next month (as specified).
 
 ## Known bugs

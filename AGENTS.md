@@ -4,7 +4,7 @@
 ReceiptVault is an expense tracker: casual or receipt-based logging, proof attached to entries, duplicate-proof detection, easy search, a review queue, budgets, analytics and optional habit suggestions. It is the owner's portfolio project and may be launched as a real product, so build to launch quality. The product itself (pages, titles, metadata, emails, errors) must never say it is a portfolio, student or demo project. Until docs/LAUNCH.md is complete: no real users and synthetic data only. Free tiers for now. Single user per account. No team features, counterparty balances, debtor reminders or WhatsApp bot.
 
 ## Three rules that override habit
-1. DESIGN IS FINAL, INCLUDING ITS ANIMATIONS: follow docs/DESIGN.md, docs/MOTION.md and docs/design/ exactly. The design references are HTML only. No redesigns. Ask before any visible difference.
+1. KEEP THE DESIGN: follow docs/DESIGN.md (its "Refinement" section wins over docs/design/) and docs/MOTION.md. Reuse the tokens and shared components. No further redesigns without the owner. Ask before a big visible change.
 2. EVERYTHING IS RESPONSIVE: follow docs/RESPONSIVE.md at every width from 320px. UI is not done until npm run test:responsive passes.
 3. SEARCH IS EASY: follow docs/SEARCH.md. Any receipt must be findable from one box.
 
@@ -28,7 +28,7 @@ If two disagree or the code must differ, stop and ask. If approved, update the d
 - client/: React 19, Vite 8, Tailwind CSS 3.4 (the design config; with forms and container-queries plugins), react-router-dom 7, chart.js 4, react-chartjs-2 5, @fontsource/figtree, material-symbols. Playwright for responsive and visual checks. No component library.
 - server/: Express 5, pg 8, Zod 4, chrono-node 2 (en.GB), jsonwebtoken 9, bcrypt 6, helmet 8, express-rate-limit 8, multer 2 (memory storage only), cloudinary 2, file-type, @google/genai.
 - Tests: Vitest, supertest. Lint: ESLint.
-- Hosting: Vercel (client, proxies /api), Render free web service (server), Neon Postgres, Cloudinary, Gemini free tier, Groq fallback (text only), browser Web Speech API.
+- Hosting: Vercel (client, proxies /api), Render free web service (server), Neon Postgres, Cloudinary, Gemini free tier, Groq fallback (text only), voice notes transcribed by Gemini.
 Install the latest release within these majors and commit the lockfile. If a major cannot work, stop and ask.
 
 ## Layout

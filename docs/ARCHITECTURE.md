@@ -9,7 +9,6 @@ flowchart LR
   S --> L[llmClient]
   L --> G[Gemini: text and images]
   L -. text fallback .-> Q[Groq]
-  B -. voice .-> W[Browser speech service]
 ```
 
 Local dev: Vite proxies /api to localhost:4000, so cookies behave as in production.

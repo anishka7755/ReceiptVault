@@ -24,6 +24,17 @@ export const Extraction = z.strictObject({
   is_receipt_like: field(z.boolean()),
 });
 
+const Transcript = z.strictObject({ transcript: z.string().max(4000) });
+
+/** The text of a transcription answer, or null if the answer has the wrong shape. */
+export function parseTranscript(raw) {
+  try {
+    return Transcript.parse(JSON.parse(raw)).transcript.trim();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Parse raw model output (JSON string or object) and validate against Extraction.
  * Returns { ok: true, data } or { ok: false, error }.

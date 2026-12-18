@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
 import { AppError } from '../middleware/errors.js';
 import { intakeRateLimiter } from '../middleware/rateLimit.js';
-import { uploadImage } from '../middleware/upload.js';
+import { uploadAudio, uploadImage } from '../middleware/upload.js';
 import { parseBody } from '../middleware/validate.js';
 import { MAX_NOTE_CHARS } from '../rules/note.js';
+import { hasSpeech } from '../rules/speech.js';
 import { processImageIntake, processTextIntake } from '../services/intakeService.js';
 
 const NOTE_TOO_LONG = `Please keep it under ${MAX_NOTE_CHARS} characters.`;
@@ -46,6 +47,19 @@ export function createIntakeRouter({ llmClient, storageClient, disableRateLimit 
     } catch (err) {
       next(err);
     }
+  });
+
+  // Only turns speech into text. The user checks the text before it is sent as an expense.
+  router.post('/transcribe', uploadAudio, async (req, res) => {
+    if (!hasSpeech(req.audio)) {
+      res.status(200).json({ transcript: '' });
+      return;
+    }
+    const transcript = await llmClient.transcribe(req.audio);
+    if (transcript === null) {
+      throw new AppError(503, 'AI_UNAVAILABLE', 'Voice is busy right now. Try again, or type instead.');
+    }
+    res.status(200).json({ transcript: transcript.slice(0, MAX_NOTE_CHARS) });
   });
 
   router.post('/voice', async (req, res, next) => {

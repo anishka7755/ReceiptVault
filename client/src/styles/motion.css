@@ -1,12 +1,13 @@
-/* App pages motion from docs/design/motion.css. Do not retime. */
+/* App pages motion (docs/MOTION.md). Short and quiet: people open these pages many times a day. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @keyframes rv-rise-fade {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(8px);
   }
 }
 
@@ -14,17 +15,11 @@
   from {
     transform: scaleX(0);
   }
-  to {
-    transform: scaleX(1);
-  }
 }
 
 @keyframes rv-vbar-grow {
   from {
     transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
   }
 }
 
@@ -32,10 +27,6 @@
   from {
     opacity: 0;
     transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -56,13 +47,29 @@
   from {
     transform: translateX(-100%);
   }
-  to {
-    transform: translateX(0);
+}
+
+@keyframes rv-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes rv-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes rv-fade {
+  from {
+    opacity: 0;
   }
 }
 
 .rv-rise {
-  animation: rv-rise-fade 700ms ease-out both;
+  animation: rv-rise-fade 320ms var(--ease-out) backwards;
 }
 
 .rv-stagger-1 {
@@ -70,29 +77,29 @@
 }
 
 .rv-stagger-2 {
-  animation-delay: 150ms;
+  animation-delay: 40ms;
 }
 
 .rv-stagger-3 {
-  animation-delay: 300ms;
+  animation-delay: 90ms;
 }
 
 .rv-stagger-4 {
-  animation-delay: 450ms;
+  animation-delay: 130ms;
 }
 
 .rv-bar {
   transform-origin: left center;
-  animation: rv-bar-grow 1600ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: rv-bar-grow 700ms var(--ease-out) backwards;
 }
 
 .rv-vbar {
   transform-origin: bottom center;
-  animation: rv-vbar-grow 1600ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: rv-vbar-grow 700ms var(--ease-out) backwards;
 }
 
 .rv-msg {
-  animation: rv-msg-slide 350ms ease-out both;
+  animation: rv-msg-slide 260ms var(--ease-out) backwards;
 }
 
 .rv-dot-1 {
@@ -107,10 +114,24 @@
   animation: rv-dot-pulse 1.2s infinite 400ms;
 }
 
-@media (max-width: 1023px) {
-  #app-sidebar {
-    animation: rv-drawer-slide 200ms cubic-bezier(0.2, 0, 0, 1) both;
+.rv-backdrop {
+  animation: rv-fade 200ms ease backwards;
+}
+
+/* Phones get a sheet from the bottom, larger screens a dialog in the middle */
+.rv-dialog {
+  animation: rv-sheet-up 360ms var(--ease-drawer) backwards;
+}
+
+@media (min-width: 640px) {
+  .rv-dialog {
+    animation: rv-dialog-in 200ms var(--ease-out) backwards;
   }
+}
+
+/* Opens from its button */
+.rv-pop {
+  animation: rv-dialog-in 150ms var(--ease-out) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -121,9 +142,9 @@
   .rv-dot-1,
   .rv-dot-2,
   .rv-dot-3,
-  #app-sidebar {
+  .rv-backdrop,
+  .rv-dialog,
+  .rv-pop {
     animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
   }
 }

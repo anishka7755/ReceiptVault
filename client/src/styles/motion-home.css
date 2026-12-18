@@ -1,6 +1,4 @@
-/* Home page only, from docs/design/motion-home.css. Do not retime.
-   Everything is scoped to .rv-home, and the rise has its own keyframe name, because it
-   moves 18px here and 14px on app pages. */
+/* Home page only, scoped to .rv-home (docs/MOTION.md). The bill prints once, then the app answers. */
 html:has(.rv-home) {
   scroll-behavior: smooth;
 }
@@ -10,77 +8,57 @@ html:has(.rv-home) {
   scroll-margin-top: 56px;
 }
 
-.rv-home .rv-dotted-bg {
-  background-image: radial-gradient(#c3c8c0 1.25px, transparent 1.25px);
-  background-size: 24px 24px;
-}
-
 @keyframes rv-home-rise-fade {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(14px);
+  }
+}
+
+@keyframes rv-print {
+  from {
+    clip-path: inset(0 -40px 100% -40px);
+    transform: translateY(-24px);
   }
   to {
-    opacity: 1;
+    clip-path: inset(0 -40px -60px -40px);
     transform: translateY(0);
   }
 }
 
-@keyframes rv-float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
 .rv-home .rv-rise {
-  animation: rv-home-rise-fade 1050ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-.rv-home .rv-stagger-1 {
-  animation-delay: 0ms;
+  animation: rv-home-rise-fade 700ms var(--ease-out) backwards;
 }
 
 .rv-home .rv-stagger-2 {
-  animation-delay: 180ms;
+  animation-delay: 70ms;
 }
 
 .rv-home .rv-stagger-3 {
-  animation-delay: 360ms;
+  animation-delay: 130ms;
 }
 
-.rv-home .rv-float-1 {
-  animation: rv-float 4.8s ease-in-out infinite;
+.rv-print {
+  animation: rv-print 1100ms cubic-bezier(0.77, 0, 0.175, 1) 250ms backwards;
 }
 
-.rv-home .rv-float-2 {
-  animation: rv-float 5.6s ease-in-out 0.8s infinite;
-}
-
-.rv-home .rv-reveal {
-  transition: transform 700ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.rv-home .rv-reveal.is-visible {
-  transform: translateY(0);
+.rv-recorded {
+  animation: rv-home-rise-fade 500ms var(--ease-out) 1250ms backwards;
 }
 
 #feature-preview {
   transition:
-    opacity 340ms ease-out,
-    transform 340ms ease-out;
+    opacity 220ms ease,
+    transform 220ms var(--ease-out);
 }
 
 #feature-preview.is-switching {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px);
 }
 
 #public-nav-drawer {
-  animation: rv-drawer-slide 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: rv-drawer-slide 280ms var(--ease-drawer) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,22 +66,11 @@ html:has(.rv-home) {
     scroll-behavior: auto;
   }
 
-  #public-nav-drawer {
-    animation: none !important;
-  }
-
+  #public-nav-drawer,
   .rv-home .rv-rise,
-  .rv-home .rv-float-1,
-  .rv-home .rv-float-2 {
+  .rv-print,
+  .rv-recorded {
     animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
-
-  .rv-home .rv-reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
   }
 
   #feature-preview {

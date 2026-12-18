@@ -1,4 +1,4 @@
-import { formatFullDate, formatINR, formatShortDate } from '../lib/format.js';
+import { formatFullDate, formatINR, formatShortDate, getCategoryIcon } from '../lib/format.js';
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -58,7 +58,9 @@ function displayFields(expense, today, { words, amounts }) {
     date: displayDate(expense.expenseDate, today),
     // Show why an entry was found when the match is only in its note.
     note:
-      contains(note) && !contains(expense.merchant || '') && !contains(expense.category?.name || '') ? (
+      contains(note) &&
+      !contains(expense.merchant || '') &&
+      !contains(expense.category?.name || '') ? (
         <Highlight text={note} words={words} />
       ) : null,
     amount: amounts.includes(expense.amount) ? (
@@ -71,42 +73,49 @@ function displayFields(expense, today, { words, amounts }) {
 
 function MobileCard({ expense, fields, onOpen }) {
   return (
-    <li className="relative p-gutter-md flex flex-col gap-gutter-xs">
-      <div className="flex items-center justify-between gap-gutter-sm">
-        <span className="font-title text-title-sm text-on-card min-w-0 [overflow-wrap:anywhere]">
-          {fields.name}
+    <li className="relative p-gutter-md flex gap-[12px]">
+      <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-primary shrink-0">
+        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          {getCategoryIcon(expense.category?.name ?? 'Uncategorized')}
         </span>
-        {/* The whole card opens the entry; View proof below sits on top of it */}
-        <button
-          type="button"
-          aria-label={`Open ${expense.merchant || 'expense'}`}
-          onClick={() => onOpen(expense)}
-          className="absolute inset-0 w-full"
-        />
-        <span className="font-title text-title-sm text-on-card tabular-nums shrink-0">
-          {fields.amount}
-        </span>
-      </div>
-      {fields.note && (
-        <span className="font-body text-label-sm text-on-surface-variant [overflow-wrap:anywhere]">
-          {fields.note}
-        </span>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm">
-        <span className="font-body text-label-sm text-on-surface-variant min-w-0 [overflow-wrap:anywhere]">
-          {fields.category} &middot; {fields.date}
-        </span>
-        <div className="flex items-center gap-gutter-sm ml-auto">
-          <StatusBadge expense={expense} />
-          {expense.hasProof && (
-            <button
-              type="button"
-              onClick={() => onOpen(expense)}
-              className="relative rv-open-proof font-label text-label-sm text-primary underline underline-offset-4 min-h-[44px]"
-            >
-              View proof
-            </button>
-          )}
+      </span>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <span className="font-title text-title-sm text-on-card min-w-0 [overflow-wrap:anywhere]">
+            {fields.name}
+          </span>
+          {/* The whole card opens the entry; View proof below sits on top of it */}
+          <button
+            type="button"
+            aria-label={`Open ${expense.merchant || 'expense'}`}
+            onClick={() => onOpen(expense)}
+            className="no-press absolute inset-0 w-full"
+          />
+          <span className="font-title text-title-sm text-on-card tabular-nums shrink-0">
+            {fields.amount}
+          </span>
+        </div>
+        {fields.note && (
+          <span className="font-body text-[13px] leading-[18px] text-on-surface-variant [overflow-wrap:anywhere]">
+            {fields.note}
+          </span>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm">
+          <span className="font-body text-[13px] leading-[18px] text-on-surface-variant min-w-0 [overflow-wrap:anywhere]">
+            {fields.category} &middot; {fields.date}
+          </span>
+          <div className="flex items-center gap-gutter-sm ml-auto">
+            <StatusBadge expense={expense} />
+            {expense.hasProof && (
+              <button
+                type="button"
+                onClick={() => onOpen(expense)}
+                className="relative rv-open-proof font-label text-label-sm text-primary underline underline-offset-4 min-h-[44px]"
+              >
+                View proof
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </li>
@@ -154,12 +163,7 @@ export default function ExpenseList({ items, today, highlights, sort, onSort, on
     <>
       <ul className="lg:hidden divide-y divide-outline-variant">
         {rows.map(({ expense, fields }) => (
-          <MobileCard
-            key={expense.id}
-            expense={expense}
-            fields={fields}
-            onOpen={onOpen}
-          />
+          <MobileCard key={expense.id} expense={expense} fields={fields} onOpen={onOpen} />
         ))}
       </ul>
       <div className="hidden lg:block overflow-x-auto">
@@ -195,7 +199,7 @@ export default function ExpenseList({ items, today, highlights, sort, onSort, on
                     {fields.name}
                   </button>
                   {fields.note && (
-                    <span className="block font-body text-label-sm text-on-surface-variant">
+                    <span className="block font-body text-[13px] leading-[18px] text-on-surface-variant">
                       {fields.note}
                     </span>
                   )}

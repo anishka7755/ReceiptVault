@@ -106,14 +106,24 @@ test.describe('C08 All expenses', () => {
     await expect(page.getByLabel('Category')).toHaveValue(/1111/);
   });
 
-  test('"/" opens the panel and focuses the box', async ({ page }) => {
+  test('"/" focuses the box, and filters fold away without hiding it', async ({ page }) => {
     await mockExpensesApi(page);
     await page.goto('/app/expenses');
-    await page.getByRole('button', { name: 'Search & filters' }).click();
-    await expect(search(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await expect(page.getByLabel('Category')).toBeHidden();
     await page.keyboard.press('/');
     await expect(search(page)).toBeFocused();
     await expect(search(page)).toHaveValue('');
+  });
+
+  test('phones start with the list in view and count the filters in use', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await mockExpensesApi(page);
+    await page.goto('/app/expenses?show=review');
+    await expect(page.getByRole('button', { name: 'Open Tiffin House' })).toBeInViewport();
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
+    await page.getByLabel('Status & receipt').selectOption('');
+    await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
   });
 
   test('remembers five recent searches and clears them at sign out', async ({ page }) => {

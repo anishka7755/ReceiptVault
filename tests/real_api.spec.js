@@ -95,7 +95,7 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
   await card('Bright Power').getByRole('button', { name: 'Enter amount' }).click();
   await page.getByLabel('Amount in rupees').fill('1200');
   await card('Bright Power').getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Done ✓ ₹1200 at Bright Power')).toBeVisible();
+  await expect(page.getByText('Done ✓ ₹1,200 at Bright Power')).toBeVisible();
   await card('Metro Books').getByRole('button', { name: 'Choose date' }).click();
   await card('Metro Books').getByRole('button', { name: 'Save' }).click(); // today is filled in already
   await expect(page.getByRole('heading', { name: 'All clear' })).toBeVisible();

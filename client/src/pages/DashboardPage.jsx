@@ -32,11 +32,18 @@ function waitingText(waiting) {
 
 function DashboardSkeleton() {
   return (
-    <div className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg" aria-busy="true" aria-label="Loading dashboard">
+    <div
+      className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg"
+      aria-busy="true"
+      aria-label="Loading dashboard"
+    >
       <div className="h-12 w-48 rounded-xl bg-surface-container animate-pulse" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-lg">
         {[1, 2, 3, 4].map((n) => (
-          <div key={n} className="h-32 rounded-xl bg-surface-container-lowest border border-outline-variant animate-pulse" />
+          <div
+            key={n}
+            className="h-32 rounded-xl bg-surface-container-lowest border border-outline-variant animate-pulse"
+          />
         ))}
       </div>
       <div className="h-36 rounded-xl bg-surface-container-lowest border border-outline-variant animate-pulse" />
@@ -59,7 +66,9 @@ export default function DashboardPage() {
   const loadSummary = useCallback(async (selectedPeriod) => {
     setError('');
     try {
-      const data = await apiFetch(`/analytics/summary?period=${encodeURIComponent(selectedPeriod)}`);
+      const data = await apiFetch(
+        `/analytics/summary?period=${encodeURIComponent(selectedPeriod)}`,
+      );
       setSummary(data);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -129,60 +138,30 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
-      {/* Page Title & Top-Right Action */}
-      <header className="rv-rise rv-stagger-1 flex flex-col gap-gutter-sm lg:gap-gutter-md">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs max-w-prose">
-            <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-              Dashboard
-            </h1>
-            <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant text-pretty">
-              See your spending in rupees, log a quick expense, and check your category limits.
-            </p>
-          </div>
-          <div className="hidden lg:block shrink-0">
-            <Link
-              to="/app/add"
-              data-component-id="button-with-icon"
-              data-component-type="button"
-              data-component-variant="with-icon"
-              className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 min-h-[44px]"
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                add
-              </span>
-              <span>Add expense</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Time Range Filters */}
+      <header className="rv-rise rv-stagger-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+        <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
+          Dashboard
+        </h1>
         <div
-          className="flex items-center gap-gutter-xs lg:gap-gutter-sm overflow-x-auto pb-gutter-xs"
           role="group"
           aria-label="Time period filter"
+          className="grid grid-cols-4 sm:flex rounded-full bg-surface-container-high p-gutter-xs"
         >
-          <span className="hidden sm:inline font-label text-label-lg text-on-surface-variant mr-gutter-xs shrink-0">
-            Showing:
-          </span>
-          {PERIODS.map((p) => {
-            const active = period === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setPeriod(p.id)}
-                className={
-                  active
-                    ? 'rv-period-btn inline-flex items-center justify-center rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-sm lg:text-label-lg shrink-0 min-h-[44px]'
-                    : 'rv-period-btn inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-sm lg:text-label-lg hover:bg-surface-container shrink-0 min-h-[44px]'
-                }
-              >
-                {p.label}
-              </button>
-            );
-          })}
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={period === p.id}
+              onClick={() => setPeriod(p.id)}
+              className={`inline-flex items-center justify-center rounded-full px-gutter-xs sm:px-gutter-md font-label text-label-sm sm:text-label-lg min-h-[44px] lg:min-h-9 ${
+                period === p.id
+                  ? 'bg-surface-container-lowest text-on-surface shadow-card'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
       </header>
 
@@ -208,10 +187,13 @@ export default function DashboardPage() {
           {summary.reviewCount > 0 && (
             <section
               aria-label="Review reminder"
-              className="rv-rise rv-stagger-1 bg-review-badge text-on-review-badge rounded-xl px-gutter-md py-gutter-sm lg:px-gutter-lg lg:py-gutter-md flex items-center justify-between gap-gutter-sm lg:gap-gutter-md"
+              className="rv-rise rv-stagger-1 bg-review-badge text-on-review-badge rounded-xl pl-gutter-md pr-gutter-sm py-gutter-sm lg:pl-gutter-lg flex items-center justify-between gap-gutter-sm lg:gap-gutter-md"
             >
               <div className="flex items-center gap-gutter-sm lg:gap-gutter-md min-w-0">
-                <span className="material-symbols-outlined text-title-md lg:text-title-lg shrink-0" aria-hidden="true">
+                <span
+                  className="material-symbols-outlined text-title-md lg:text-title-lg shrink-0"
+                  aria-hidden="true"
+                >
                   pending_actions
                 </span>
                 <p className="font-title text-title-sm text-on-review-badge">
@@ -227,188 +209,173 @@ export default function DashboardPage() {
             </section>
           )}
 
-          {/* 4 Summary Metric Cards (2x2 on mobile, 4-col on desktop) */}
-          <section
-            aria-label="Monthly summary"
-            className="rv-rise rv-stagger-2 grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-lg items-stretch"
-          >
-            <article
-              data-component-id="card-elevated"
-              data-component-type="card"
-              data-component-variant="elevated"
-              className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full min-w-0"
+          {/* The statement: what was spent, and what is left */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
+            <section
+              aria-label="Monthly summary"
+              className="on-dark rv-rise rv-stagger-2 lg:col-span-7 bg-sidebar text-on-sidebar rounded-xl shadow-raised p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg"
             >
-              <div className="flex items-center justify-between gap-gutter-xs">
-                <span className="font-label text-label-lg text-on-surface-variant">Spent</span>
-                <span className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-surface-container flex items-center justify-center text-primary shrink-0">
-                  <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                    payments
-                  </span>
-                </span>
-              </div>
-              <p className="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums truncate" title={formatINR(summary.spent)}>
-                {formatINR(summary.spent)}
-              </p>
-              <div className="flex flex-col">
-                <span className="font-body text-body-md text-on-surface-variant">
-                  {summary.entryCount} {summary.entryCount === 1 ? 'entry' : 'entries'}{' '}
+              <div className="flex flex-col gap-gutter-xs">
+                <h2 className="font-label text-label-lg text-on-sidebar-muted">Spent</h2>
+                <p
+                  className={`font-headline font-semibold tracking-[-0.03em] tabular-nums ${
+                    // Very large totals get a smaller size, so they are never cut off
+                    formatINR(summary.spent).length > 9
+                      ? 'text-[32px] leading-[52px] lg:text-[48px] lg:leading-[68px]'
+                      : 'text-[44px] leading-[52px] lg:text-[60px] lg:leading-[68px]'
+                  }`}
+                >
+                  {formatINR(summary.spent)}
+                </p>
+                <p className="font-body text-body-lg text-on-sidebar-muted">
+                  {(summary.entryCount ?? 0).toLocaleString('en-IN')}{' '}
+                  {summary.entryCount === 1 ? 'entry' : 'entries'}{' '}
                   {periodEntryLabel(period, summary.month)}
-                </span>
+                </p>
                 {waitingText(summary.waiting) && (
                   <Link
                     to="/app/review"
-                    className="inline-flex items-center font-label text-label-sm text-primary underline underline-offset-4 min-h-[44px] lg:min-h-0 lg:mt-gutter-xs"
+                    className="self-start inline-flex items-center font-label text-label-lg text-lime-accent underline underline-offset-4 decoration-lime-accent/40 hover:decoration-lime-accent min-h-[44px]"
                   >
                     {waitingText(summary.waiting)}
                   </Link>
                 )}
               </div>
-            </article>
-
-            <article
-              data-component-id="card-elevated"
-              data-component-type="card"
-              data-component-variant="elevated"
-              className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full min-w-0"
-            >
-              <div className="flex items-center justify-between gap-gutter-xs">
-                <span className="font-label text-label-lg text-on-surface-variant">Remaining</span>
-                <span className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-success-container flex items-center justify-center text-on-success-container shrink-0">
-                  <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                    savings
+              <div className="rv-perforation mt-auto" />
+              <div className="grid grid-cols-2 gap-gutter-lg">
+                <div className="flex flex-col gap-gutter-sm min-w-0">
+                  <span className="font-label text-label-lg text-on-sidebar-muted">
+                    {budgetRemainingNum < 0 ? 'Over budget' : 'Left to spend'}
                   </span>
-                </span>
+                  {budgetTotalNum > 0 ? (
+                    <>
+                      <span
+                        className={`font-headline text-[20px] sm:text-[24px] leading-8 font-semibold tabular-nums [overflow-wrap:anywhere] ${
+                          budgetRemainingNum < 0 ? 'text-[#FFB48F]' : ''
+                        }`}
+                      >
+                        {formatINR(String(summary.budgetRemaining).replace('-', ''))}
+                      </span>
+                      <div className="h-[6px] rounded-full bg-white/15 overflow-hidden">
+                        <div
+                          className="rv-bar h-full rounded-full bg-lime-accent"
+                          style={{ width: `${remainingPct}%` }}
+                        />
+                      </div>
+                      <span className="font-body text-body-md text-on-sidebar-muted">
+                        of {formatINR(summary.budgetTotal)} this month
+                      </span>
+                    </>
+                  ) : (
+                    <Link
+                      to="/app/budgets"
+                      className="self-start inline-flex items-center font-label text-label-lg text-on-sidebar underline underline-offset-4 min-h-[44px]"
+                    >
+                      Set a monthly limit
+                    </Link>
+                  )}
+                </div>
+                <div className="flex flex-col gap-gutter-sm min-w-0">
+                  <span className="font-label text-label-lg text-on-sidebar-muted">
+                    With receipt
+                  </span>
+                  <span className="font-headline text-[24px] leading-8 font-semibold tabular-nums">
+                    {summary.proofPercent}%
+                  </span>
+                  <div className="h-[6px] rounded-full bg-white/15 overflow-hidden">
+                    <div
+                      className="rv-bar h-full rounded-full bg-on-sidebar-muted"
+                      style={{ width: `${summary.proofPercent}%` }}
+                    />
+                  </div>
+                  <span className="font-body text-body-md text-on-sidebar-muted">
+                    of these entries
+                  </span>
+                </div>
               </div>
-              <p
-                className={`font-display text-headline-lg-mobile lg:text-display-lg tabular-nums truncate ${
-                  budgetRemainingNum < 0 ? 'text-over-budget-text' : 'text-on-card'
-                }`}
-                title={formatINR(summary.budgetRemaining)}
+            </section>
+
+            <div className="rv-rise rv-stagger-3 lg:col-span-5 flex flex-col">
+              <section
+                aria-labelledby="quick-add-label"
+                className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md flex-1"
               >
-                {formatINR(summary.budgetRemaining)}
-              </p>
-              <span className="font-body text-body-md text-on-surface-variant tabular-nums">
-                {budgetTotalNum > 0
-                  ? `of ${formatINR(summary.budgetTotal)} (${remainingPct}%)`
-                  : 'No monthly budgets set'}
-              </span>
-            </article>
-
-            <article
-              data-component-id="card-elevated"
-              data-component-type="card"
-              data-component-variant="elevated"
-              className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full min-w-0"
-            >
-              <div className="flex items-center justify-between gap-gutter-xs">
-                <span className="font-label text-label-lg text-on-surface-variant">With receipt</span>
-                <span className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-success-container flex items-center justify-center text-on-success-container shrink-0">
-                  <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                    receipt_long
-                  </span>
-                </span>
-              </div>
-              <p className="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums">
-                {summary.proofPercent}%
-              </p>
-              <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
-                <div
-                  className="rv-bar h-full rounded-full bg-primary"
-                  style={{ width: `${Math.min(100, Math.max(0, summary.proofPercent))}%` }}
-                />
-              </div>
-            </article>
-
-            <article
-              data-component-id="card-elevated"
-              data-component-type="card"
-              data-component-variant="elevated"
-              className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md h-full min-w-0"
-            >
-              <div className="flex items-center justify-between gap-gutter-xs">
-                <span className="font-label text-label-lg text-on-surface-variant">Needs review</span>
-                {summary.reviewCount > 0 && (
-                  <span className="inline-flex items-center justify-center rounded-full bg-review-badge text-on-review-badge px-gutter-sm py-gutter-xs font-label text-label-sm shrink-0">
-                    Action
-                  </span>
-                )}
-              </div>
-              <p className="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums">
-                {summary.reviewCount}
-              </p>
-              <Link
-                to="/app/review"
-                className="inline-flex items-center font-label text-label-lg text-primary underline underline-offset-4 min-h-[44px]"
-              >
-                Open Review
-              </Link>
-            </article>
-          </section>
-
-          {/* Quick-Add Box & Suggested for You */}
-          <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
-            <section
-              aria-labelledby="quick-add-label"
-              className={`${suggestions.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} bg-sidebar text-on-sidebar rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-md h-full`}
-            >
-              <div className="flex items-start justify-between gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
-                  <label id="quick-add-label" htmlFor="quick-add-input" className="font-headline text-title-lg text-on-sidebar">
+                  <label
+                    id="quick-add-label"
+                    htmlFor="quick-add-input"
+                    className="font-headline text-title-lg text-on-card"
+                  >
                     Quick add
                   </label>
-                  <p className="font-body text-body-md text-on-sidebar-muted">
-                    Type what you spent in plain words, like &ldquo;Auto ₹85 to Metro&rdquo;.
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Type it in plain words. You can list several at once.
                   </p>
                 </div>
-                <span className="material-symbols-outlined text-title-lg text-lime-accent shrink-0" aria-hidden="true">
-                  bolt
-                </span>
-              </div>
-              <form
-                onSubmit={handleQuickAdd}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm"
-              >
-                <input
-                  id="quick-add-input"
-                  type="text"
-                  value={quickNote}
-                  onChange={(e) => setQuickNote(e.target.value)}
-                  disabled={quickPending}
-                  placeholder="e.g. Paid ₹180 at Medical Store"
-                  className="flex-1 rounded-full border border-secondary-dark bg-secondary-dark px-gutter-md py-gutter-sm font-body text-[16px] lg:text-body-lg text-on-sidebar placeholder:text-on-sidebar-muted focus:border-lime-accent focus:ring-lime-accent min-h-[44px]"
-                />
-                <button
-                  type="submit"
-                  disabled={quickPending}
-                  className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg shrink-0 transition-opacity duration-state-change hover:opacity-90 disabled:opacity-60 min-h-[44px]"
+                <form
+                  onSubmit={handleQuickAdd}
+                  className="flex-1 flex flex-col rounded-xl border border-outline bg-surface transition-colors duration-state-change focus-within:border-primary"
                 >
-                  <span>{quickPending ? 'Recording…' : 'Record'}</span>
-                </button>
-              </form>
-              {quickError && (
-                <p role="alert" className="font-body text-body-md text-review-badge">
-                  {quickError}
-                </p>
-              )}
-            </section>
-            {suggestions.length > 0 && (
-              <SuggestionsCard
-                items={suggestions}
-                onHide={(key) => setSuggestions((prev) => prev.filter((s) => s.key !== key))}
-                onChanged={() => {
-                  loadSummary(period);
-                  refreshStats();
-                }}
-              />
-            )}
+                  <textarea
+                    id="quick-add-input"
+                    value={quickNote}
+                    onChange={(e) => setQuickNote(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        handleQuickAdd(e);
+                      }
+                    }}
+                    disabled={quickPending}
+                    maxLength={1000}
+                    enterKeyHint="send"
+                    placeholder="Chai 20, samosa 30 and auto 80 today"
+                    className="flex-1 block w-full min-h-[72px] resize-none border-0 bg-transparent px-gutter-md pt-gutter-md pb-0 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:ring-0"
+                  />
+                  <div className="flex items-center justify-between gap-gutter-sm p-gutter-sm">
+                    <Link
+                      to="/app/add"
+                      className="inline-flex items-center gap-gutter-sm rounded-full px-gutter-sm font-label text-label-lg text-on-card hover:bg-surface-container-high min-h-[44px]"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        photo_camera
+                      </span>
+                      Receipt or voice
+                    </Link>
+                    <button
+                      type="submit"
+                      disabled={quickPending}
+                      className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg font-label text-label-lg shrink-0 hover:bg-lime-hover disabled:opacity-60 min-h-[44px]"
+                    >
+                      {quickPending ? 'Recording…' : 'Record'}
+                    </button>
+                  </div>
+                </form>
+                {quickError && (
+                  <p role="alert" className="font-body text-body-md text-over-budget-text">
+                    {quickError}
+                  </p>
+                )}
+              </section>
+            </div>
           </div>
+
+          {suggestions.length > 0 && (
+            <SuggestionsCard
+              items={suggestions}
+              onHide={(key) => setSuggestions((prev) => prev.filter((s) => s.key !== key))}
+              onChanged={() => {
+                loadSummary(period);
+                refreshStats();
+              }}
+            />
+          )}
 
           {/* Category Budget Bars & Recent Entries */}
           <div className="rv-rise rv-stagger-4 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-start">
             {/* Category Budget Bars */}
             <section
               aria-labelledby="budgets-heading"
-              className="lg:col-span-7 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
+              className="lg:col-span-7 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
             >
               <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div className="flex flex-col gap-gutter-xs">
@@ -516,7 +483,7 @@ export default function DashboardPage() {
             {/* Recent Entries Strip */}
             <section
               aria-labelledby="recent-home-heading"
-              className="lg:col-span-5 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
+              className="lg:col-span-5 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
             >
               <header className="flex items-center justify-between gap-gutter-sm">
                 <h2 id="recent-home-heading" className="font-headline text-title-lg text-on-card">
@@ -541,9 +508,14 @@ export default function DashboardPage() {
                   {summary.recentEntries.map((entry) => (
                     <li
                       key={entry.id}
-                      className="py-gutter-sm first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm"
+                      className="py-[12px] first:pt-0 last:pb-0 flex items-center justify-between gap-[12px]"
                     >
-                      <div className="flex flex-col min-w-0">
+                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-primary shrink-0">
+                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                          {getCategoryIcon(entry.category)}
+                        </span>
+                      </span>
+                      <div className="flex flex-col min-w-0 flex-1">
                         <span className="font-title text-title-sm text-on-card truncate">
                           {entry.merchant || entry.category}
                         </span>
@@ -556,7 +528,9 @@ export default function DashboardPage() {
                           {formatINR(entry.amount)}
                         </span>
                         {entry.hasProof ? (
-                          <span className="font-label text-label-sm text-primary">Receipt saved</span>
+                          <span className="font-label text-label-sm text-primary">
+                            Receipt saved
+                          </span>
                         ) : (
                           <span className="inline-flex rounded-full bg-surface-container text-on-surface-variant px-gutter-sm font-label text-label-sm">
                             No receipt

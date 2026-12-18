@@ -3,7 +3,7 @@
 Base /api. JSON unless noted. Auth: `Authorization: Bearer <access>` on all routes except health and auth register/login/refresh. Money is a string ("450.00"). Dates are YYYY-MM-DD. Other users' ids return 404.
 
 Error: `{"error":{"code":"VALIDATION","message":"plain words","fields":{}}}`
-Codes: VALIDATION 400, UNAUTHENTICATED 401, NOT_FOUND 404, CONFLICT 409, FILE_TOO_LARGE 413, BAD_FILE_TYPE 415, RATE_LIMITED 429, UPLOAD_FAILED 502, INTERNAL 500.
+Codes: VALIDATION 400, UNAUTHENTICATED 401, NOT_FOUND 404, CONFLICT 409, FILE_TOO_LARGE 413, BAD_FILE_TYPE 415, RATE_LIMITED 429, UPLOAD_FAILED 502, AI_UNAVAILABLE 503, INTERNAL 500.
 
 ## Health and auth
 - GET /health -> {ok, db}
@@ -19,6 +19,7 @@ Codes: VALIDATION 400, UNAUTHENTICATED 401, NOT_FOUND 404, CONFLICT 409, FILE_TO
 
 ## Intake (all return Reply)
 - POST /intake/text {note}
+- POST /intake/transcribe multipart: audio (16 kHz mono WAV, max 5 MB) -> {transcript}, "" when there is no speech; creates nothing; 503 AI_UNAVAILABLE when no model answers
 - POST /intake/voice {transcript}
 - POST /intake/image multipart: image (photo or PDF), note?
 Reply:

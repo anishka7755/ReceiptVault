@@ -5,10 +5,28 @@ const WIDTHS = [320, 375, 768, 1024, 1280, 1440];
 const PUBLIC_ROUTES = ['/', '/signin', '/signup'];
 
 async function checkResponsive(page, route, width) {
+  // Measure the page at rest, not halfway through an entrance
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
   const hasOverflow = await page.evaluate(() => {
     return document.documentElement.scrollWidth > window.innerWidth;
   });
   expect(hasOverflow, `Horizontal overflow at ${width}px on ${route}`).toBe(false);
+
+  // An icon missing from the small icon font would show its name instead
+  const rawIcons = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.querySelectorAll('.material-symbols-outlined')]
+      .filter((el) => el.offsetWidth > 0 && el.scrollWidth > el.clientWidth * 1.5)
+      .map((el) => el.textContent);
+  });
+  expect(rawIcons, `Icons shown as text on ${route}. Run scripts/subset-icons.py`).toEqual([]);
 
   const mainHeading = page.locator('h1').first();
   await expect(mainHeading).toBeVisible();
@@ -157,12 +175,11 @@ for (const appRoute of ['/app', '/app/add', '/app/budgets']) {
       await page.goto(appRoute, { waitUntil: 'networkidle' });
       await checkResponsive(page, appRoute, width);
 
-      if (appRoute === '/app' && width <= 375) {
-        await page.click('#mobile-menu-toggle');
-        await expect(page.locator('#app-sidebar')).toBeVisible();
-        await checkResponsive(page, '/app (drawer open)', width);
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#app-sidebar')).toBeHidden();
+      const tabs = page.locator('.rv-tabs');
+      await expect(tabs).toBeVisible({ visible: width < 1024 });
+      if (width < 1024) {
+        await expect(tabs.getByRole('link')).toHaveText([/Home/, /Expenses/, /Add/, /Review/, /Budgets/]);
+        await expect(tabs).toBeInViewport({ ratio: 1 });
       }
     });
   }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Logo from './Logo.jsx';
 
 const SECTIONS = [
   { href: '#how-it-works', label: 'How it works' },
@@ -46,7 +47,7 @@ export default function PublicHeader({ signedIn, mainLink, onSignOut }) {
   }, [open]);
 
   return (
-    <header className="bg-sidebar text-on-sidebar sticky top-0 z-30 border-b border-secondary-dark">
+    <header className="bg-sidebar text-on-sidebar on-dark sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
       <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl py-gutter-sm lg:py-gutter-md flex items-center justify-between gap-gutter-sm sm:gap-gutter-md">
         <div className="flex items-center gap-gutter-sm">
           <button
@@ -65,9 +66,10 @@ export default function PublicHeader({ signedIn, mainLink, onSignOut }) {
           </button>
           <a
             href="#top"
-            className="font-headline text-title-lg text-on-sidebar inline-flex items-center min-h-[44px] md:min-h-0"
+            className="text-on-sidebar inline-flex items-center min-h-[44px] md:min-h-0 rounded-lg"
           >
-            ReceiptVault
+            {/* The smallest phones keep the name and drop the mark */}
+            <Logo className="[&>svg]:hidden min-[380px]:[&>svg]:block" />
           </a>
         </div>
         <Link
@@ -109,7 +111,7 @@ export default function PublicHeader({ signedIn, mainLink, onSignOut }) {
           )}
           <Link
             to={mainLink.to}
-            className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-xs font-label text-label-lg transition-opacity duration-state-change hover:opacity-90"
+            className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-xs font-label text-label-lg transition-opacity duration-state-change hover:bg-lime-hover"
           >
             {mainLink.label}
           </Link>
@@ -133,9 +135,7 @@ export default function PublicHeader({ signedIn, mainLink, onSignOut }) {
         className={`${open ? 'flex' : 'hidden'} md:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex-col gap-gutter-xl overflow-y-auto bg-sidebar text-on-sidebar p-gutter-lg`}
       >
         <div className="flex items-center justify-between gap-gutter-sm">
-          <span className="font-headline text-title-lg text-on-sidebar px-gutter-sm">
-            ReceiptVault
-          </span>
+          <Logo className="px-gutter-sm" />
           <button
             id="public-menu-close"
             ref={closeRef}

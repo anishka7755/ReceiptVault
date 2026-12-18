@@ -55,20 +55,23 @@ export default function AttachMenu({ onFile }) {
         ref={buttonRef}
         type="button"
         aria-haspopup="menu"
+        aria-label="Attach receipt"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-sm font-label text-label-lg min-h-[44px] hover:bg-surface-container"
+        className="inline-flex items-center justify-center gap-gutter-xs rounded-full px-[10px] sm:px-gutter-md py-gutter-sm font-label text-label-lg text-on-card min-h-[44px] hover:bg-surface-container-high"
       >
-        <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
+        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
           attach_file
         </span>
-        <span>Attach receipt</span>
+        <span className="whitespace-nowrap">
+          Attach<span className="hidden sm:inline"> receipt</span>
+        </span>
       </button>
       {open && (
         <div
           role="menu"
           aria-label="Attach receipt"
-          className="absolute z-20 bottom-full left-0 mb-gutter-xs w-60 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-sm flex flex-col"
+          className="rv-pop origin-bottom-left absolute z-20 bottom-full left-0 mb-gutter-xs w-60 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-sm flex flex-col"
         >
           {options.map(({ icon, label, run }) => (
             <button

@@ -44,10 +44,10 @@ export default function Modal({ title, subtitle, onClose, closeLabel = 'Close', 
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-sidebar/75 flex items-center justify-center sm:p-gutter-md"
+      className="rv-backdrop fixed inset-0 z-50 bg-sidebar/60 flex items-end sm:items-center justify-center sm:p-gutter-md"
     >
       <div
-        className={`bg-surface-container-lowest text-on-card border border-outline-variant sm:rounded-xl ${size} w-full h-full sm:h-auto sm:max-h-full overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md`}
+        className={`rv-dialog bg-surface-container-lowest text-on-card rounded-t-xl sm:rounded-xl shadow-raised ${size} w-full max-h-[92dvh] sm:max-h-full overflow-y-auto overscroll-contain px-gutter-md sm:px-gutter-lg pt-gutter-lg pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-gutter-md`}
       >
         <header className="flex items-center justify-between gap-gutter-md">
           <div className="flex flex-col min-w-0">

@@ -8,6 +8,9 @@ Order: GEMINI_MODEL, then GEMINI_BACKUP_MODELS, then the text-only fallback (nev
 `{"expenses": [item, ...], "is_receipt_like": true|false|null}`, 0 to 20 items. An item has the v1 fields below without is_receipt_like, plus source_text: the words of the note about that item. The server uses source_text as the entry's note only if those words are really in the message; the whole message stays in extraction._meta.full_note. Rules run on every item separately. No items: one entry with nothing found.
 A file is a photo or a PDF. One receipt is one item (the grand total); several items only for separate payments or bills.
 
+## Voice notes (server/src/llm/prompts/transcribe.js)
+Same models and order as above, without the text-only fallback. Answer: `{"transcript": "..."}`, checked with Zod. rules/speech.js refuses silent recordings first, because models invent words for silence. The user checks the text before it is sent as an expense, and the normal grounding rules still apply. Audio is kept in memory only.
+
 ## v1 (recorded, no longer used)
 The sections below are the original v1 contract.
 

@@ -2,14 +2,107 @@
 @import '@fontsource/figtree/500.css';
 @import '@fontsource/figtree/600.css';
 @import '@fontsource/figtree/700.css';
-@import 'material-symbols/outlined.css';
+@import '@fontsource-variable/source-serif-4/opsz.css';
 @import './motion.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: theme('colors.outline') transparent;
+    accent-color: theme('colors.primary');
+    caret-color: theme('colors.hero-green');
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Controls answer the moment they are pressed */
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+    transition:
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      opacity 140ms ease;
+  }
+
+  button {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.hero-green');
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: theme('colors.lime-accent');
+  }
+}
+
+/* Only the icons in use. Run scripts/subset-icons.py after adding one. */
+@font-face {
+  font-family: 'ReceiptVault Icons';
+  font-weight: 100 700;
+  font-display: block;
+  src: url('../assets/icons.woff2') format('woff2');
+}
+
+::selection {
+  background: theme('colors.lime-accent');
+  color: theme('colors.on-lime-accent');
+}
+
+button:not(:disabled):not([role='menuitem']):not(.no-press):active,
+a.rounded-full:active {
+  transform: scale(0.97);
+}
+
+/* A torn receipt edge: the one ornament, used where a receipt or a statement is shown */
+.rv-torn {
+  --tooth: 12px;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth)
+      51% repeat-x,
+    linear-gradient(#000 0 0) top / 100% 50% no-repeat;
+}
+
+.rv-perforation {
+  height: 1px;
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 10px);
+  opacity: 0.35;
+}
+
+/* Phones: the tab bar steps aside while the keyboard is open */
+@media (pointer: coarse) {
+  :root:has(input:not([type='checkbox']):focus, textarea:focus) .rv-tabs {
+    display: none;
+  }
+}
+
 .material-symbols-outlined {
+  font-family: 'ReceiptVault Icons';
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  font-feature-settings: 'liga';
   display: inline-block;
   width: 1em;
   height: 1em;
@@ -19,6 +112,7 @@
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
+  font-variation-settings: 'wght' 350;
 }
 
 @media (pointer: coarse) {
@@ -26,5 +120,12 @@
   button {
     min-height: 44px;
     min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  a.rounded-full:active {
+    transform: none;
   }
 }

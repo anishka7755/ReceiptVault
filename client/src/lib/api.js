@@ -23,7 +23,7 @@ export function mapClientError(err) {
       return 'Upload failed. Please try again.';
     }
     if (err.status === 503) {
-      return 'AI is temporarily unavailable. Please try again in a moment.';
+      return err.message;
     }
     return err.message || 'Something went wrong. Please try again.';
   }
