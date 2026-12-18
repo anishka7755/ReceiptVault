@@ -162,9 +162,7 @@ async function findCloseMatches(pool, userId, filters, items, categories) {
   return res.rows.map(formatExpense);
 }
 
-export async function searchExpenses(userId, params) {
-  const { q = '', sort, order, page, pageSize, ...filters } = params;
-  const pool = getPool();
+async function prepareSearch(pool, userId, { q = '', ...filters }) {
   const { today, categories } = await loadSearchContext(pool, userId);
 
   const overridden = overriddenKinds(filters);
@@ -175,6 +173,28 @@ export async function searchExpenses(userId, params) {
   const where = createWhere(userId);
   addFilterConditions(where, filters);
   for (const item of items) where.conditions.push(itemCondition(where, item, categories));
+  return { where, filters, items, categories };
+}
+
+/** Every row of the current search and filters, in the same order, without paging. */
+export async function exportExpenses(userId, params) {
+  const { sort, order } = params;
+  const pool = getPool();
+  const { where } = await prepareSearch(pool, userId, params);
+  const res = await pool.query(
+    `SELECT ${EXPENSE_SELECT_COLS}
+     ${FROM_EXPENSES}
+     WHERE ${where.sql()}
+     ORDER BY ${ORDER_BY[sort][order]}`,
+    where.params,
+  );
+  return res.rows.map(formatExpense);
+}
+
+export async function searchExpenses(userId, params) {
+  const { sort, order, page, pageSize } = params;
+  const pool = getPool();
+  const { where, filters, items, categories } = await prepareSearch(pool, userId, params);
   const whereSql = where.sql();
   const limitParam = `$${where.params.length + 1}`;
   const offsetParam = `$${where.params.length + 2}`;

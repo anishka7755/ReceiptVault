@@ -1,26 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import EditExpenseModal from '../components/EditExpenseModal.jsx';
 import { ApiError, apiFetch, mapClientError } from '../lib/api.js';
 import {
   downscaleReceiptImage,
   formatFileSize,
   validateReceiptFile,
 } from '../lib/imageDownscale.js';
-
-const REVIEW_REASON_LABELS = {
-  POSSIBLE_DUPLICATE: 'Possible duplicate',
-  NEAR_DUPLICATE: 'Possible duplicate',
-  EXACT_PROOF: 'Same receipt',
-  MISSING_AMOUNT: 'Missing amount',
-  UNGROUNDED_AMOUNT: 'Unclear amount',
-  MISSING_DATE: 'Missing date',
-  AMBIGUOUS_DATE: 'Check date',
-  CURRENCY_MISMATCH: 'Not rupees',
-  INVALID_AMOUNT: 'Invalid amount',
-  NOT_A_RECEIPT: 'Not a receipt',
-  AI_UNAVAILABLE: 'Could not read',
-  INVALID_OUTPUT: 'Could not read',
-};
+import { reasonLabel } from '../lib/reviewReasons.js';
 
 function getSpeechRecognitionCtor() {
   if (typeof window === 'undefined') return null;
@@ -35,195 +22,6 @@ function formatShortDate(isoDate) {
   return `${d} ${months[m - 1] || m} ${y}`;
 }
 
-
-function QuickEditModal({ item, categories, onClose, onSaved }) {
-  const { expense, mode } = item;
-  const [amount, setAmount] = useState(expense.amount ?? '');
-  const [merchant, setMerchant] = useState(expense.merchant ?? '');
-  const [categoryId, setCategoryId] = useState(expense.category?.id ?? '');
-  const [expenseDate, setExpenseDate] = useState(expense.expenseDate ?? '');
-  const [note, setNote] = useState(expense.note ?? '');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError('');
-    const numAmount = Number(amount);
-    if (!Number.isFinite(numAmount) || numAmount <= 0) {
-      setError('Enter a valid amount greater than 0.');
-      return;
-    }
-    if (!expenseDate) {
-      setError('Choose a date.');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const fields = {
-        amount: numAmount,
-        merchant: merchant.trim() || null,
-        categoryId: categoryId || null,
-        expenseDate,
-        note: note.trim() || null,
-      };
-      let updated;
-      if (mode === 'resolve') {
-        const res = await apiFetch(`/expenses/${expense.id}/resolve`, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'log', fields }),
-        });
-        updated = res.expense;
-      } else {
-        const res = await apiFetch(`/expenses/${expense.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify(fields),
-        });
-        updated = res.expense;
-      }
-      onSaved(updated);
-    } catch (err) {
-      setError(mapClientError(err));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-sidebar/60 flex items-center justify-center sm:p-gutter-md"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-expense-title"
-    >
-      <div className="bg-surface-container-lowest text-on-card w-full h-full sm:h-auto sm:max-w-md sm:rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md overflow-y-auto">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 id="edit-expense-title" className="font-headline text-title-lg text-on-card">
-            {mode === 'resolve' ? 'Fix expense' : 'Change expense'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="inline-flex items-center justify-center rounded-lg border border-outline bg-surface-container-lowest text-on-card min-w-[44px] min-h-[44px] hover:bg-surface-container"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
-          </button>
-        </div>
-
-        {error && (
-          <p role="alert" className="rounded-lg bg-error-container text-on-error-container px-gutter-md py-gutter-sm font-body text-body-md">
-            {error}
-          </p>
-        )}
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="edit-amount" className="font-label text-label-lg text-on-card">
-              Amount (INR)
-            </label>
-            <input
-              id="edit-amount"
-              type="number"
-              step="0.01"
-              min="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="rounded-lg border border-outline bg-surface px-gutter-md py-gutter-sm text-base text-on-surface min-h-[44px]"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="edit-merchant" className="font-label text-label-lg text-on-card">
-              Place or merchant
-            </label>
-            <input
-              id="edit-merchant"
-              type="text"
-              value={merchant}
-              onChange={(e) => setMerchant(e.target.value)}
-              placeholder="e.g. Tiffin House"
-              className="rounded-lg border border-outline bg-surface px-gutter-md py-gutter-sm text-base text-on-surface min-h-[44px]"
-            />
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="edit-category" className="font-label text-label-lg text-on-card">
-              Category
-            </label>
-            <select
-              id="edit-category"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="rounded-lg border border-outline bg-surface px-gutter-md py-gutter-sm text-base text-on-surface min-h-[44px]"
-            >
-              <option value="">Uncategorized</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="edit-date" className="font-label text-label-lg text-on-card">
-              Date
-            </label>
-            <input
-              id="edit-date"
-              type="date"
-              value={expenseDate}
-              onChange={(e) => setExpenseDate(e.target.value)}
-              className="rounded-lg border border-outline bg-surface px-gutter-md py-gutter-sm text-base text-on-surface min-h-[44px]"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="edit-note" className="font-label text-label-lg text-on-card">
-              Note
-            </label>
-            <input
-              id="edit-note"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="rounded-lg border border-outline bg-surface px-gutter-md py-gutter-sm text-base text-on-surface min-h-[44px]"
-            />
-          </div>
-
-          <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-xs">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:bg-surface-container"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg min-h-[44px] hover:opacity-90 disabled:opacity-60"
-            >
-              {saving ? 'Saving...' : 'Save changes'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 function DuplicateEarlierModal({ duplicateOf, onClose }) {
   useEffect(() => {
@@ -312,7 +110,7 @@ export default function AddExpensePage() {
     if (state?.quickAddReply) {
       const initial = [];
       if (state.quickAddNote) {
-        initial.push({ id: 'user-quick-1', type: 'user', text: state.quickAddNote });
+        initial.push({ id: 'user-quick-1', type: 'user-text', text: state.quickAddNote });
       }
       initial.push({ id: 'reply-quick-2', type: 'reply', reply: state.quickAddReply });
       return initial;
@@ -721,7 +519,7 @@ export default function AddExpensePage() {
                 <div
                   key={msg.id}
                   role="alert"
-                  className="rv-msg self-start max-w-md bg-error-container text-on-error-container rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
+                  className="rv-msg self-start max-w-md bg-over-budget-container text-on-over-budget-container rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                 >
                   <p className="font-body text-body-md">{msg.message}</p>
                   {msg.isAuthError && (
@@ -748,6 +546,11 @@ export default function AddExpensePage() {
                     className="rv-msg self-start max-w-md bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                   >
                     <p className="font-title text-title-sm text-primary">{reply.message}</p>
+                    {expense?.categorySource === 'habit' && resolvedState !== 'undone' && (
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        {expense.category?.name} is from your past choice.
+                      </p>
+                    )}
                     {resolvedState === 'undone' ? (
                       <p className="font-body text-body-md text-on-surface-variant">
                         Undone — entry removed.
@@ -778,7 +581,8 @@ export default function AddExpensePage() {
 
               if (reply.kind === 'question') {
                 const field = reply.question?.field;
-                const chips = reply.question?.chips || [];
+                // Decide later has its own button below, so it is not repeated as a chip
+                const chips = (reply.question?.chips || []).filter((c) => c.value !== 'later');
                 const customVal = questionInputs[msg.id] ?? '';
 
                 return (
@@ -904,15 +708,13 @@ export default function AddExpensePage() {
               }
 
               // Held (NEEDS_REVIEW without a 1-tap question)
-              const reasonText =
-                REVIEW_REASON_LABELS[expense?.reviewReason] || 'Needs review';
               return (
                 <div
                   key={msg.id}
                   className="rv-msg self-start max-w-md bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                 >
                   <span className="inline-flex items-center self-start rounded-full bg-review-badge text-on-review-badge px-gutter-sm py-gutter-xs font-label text-label-sm">
-                    {reasonText}
+                    {reasonLabel(expense?.reviewReason)}
                   </span>
                   <p className="font-title text-title-sm text-on-surface">{reply.message}</p>
                   {resolvedState === 'fixed' ? (
@@ -996,7 +798,7 @@ export default function AddExpensePage() {
           )}
 
           {composerError && (
-            <p role="alert" className="font-body text-body-md text-error">
+            <p role="alert" className="font-body text-body-md text-over-budget-text">
               {composerError}
             </p>
           )}
@@ -1088,10 +890,16 @@ export default function AddExpensePage() {
       </section>
 
       {editingItem && (
-        <QuickEditModal
-          item={editingItem}
+        <EditExpenseModal
+          expense={editingItem.expense}
           categories={categories}
           onClose={() => setEditingItem(null)}
+          onDuplicate={({ message, expense, duplicateOf }) => {
+            updateMessageState(editingItem.msgId, {
+              reply: { kind: 'duplicate', message, expense, duplicateOf },
+            });
+            setEditingItem(null);
+          }}
           onSaved={(updated) => {
             if (editingItem.mode === 'resolve') {
               updateMessageState(editingItem.msgId, { resolvedState: 'fixed' });

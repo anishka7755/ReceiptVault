@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import SuggestionsCard from '../components/SuggestionsCard.jsx';
 import { ApiError, apiFetch } from '../lib/api.js';
 import { formatINR, formatShortDate, formatShortMonth, getCategoryIcon } from '../lib/format.js';
 
@@ -36,6 +37,8 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const { refreshStats } = useOutletContext();
   const [quickNote, setQuickNote] = useState('');
   const [quickPending, setQuickPending] = useState(false);
   const [quickError, setQuickError] = useState('');
@@ -60,6 +63,19 @@ export default function DashboardPage() {
   useEffect(() => {
     loadSummary(period);
   }, [period, loadSummary]);
+
+  // Suggestions are extra help, so the page works without them
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/suggestions')
+      .then((data) => {
+        if (!cancelled) setSuggestions(data?.items ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleQuickAdd(e) {
     e.preventDefault();
@@ -307,11 +323,11 @@ export default function DashboardPage() {
             </article>
           </section>
 
-          {/* Quick-Add Box */}
-          <div className="rv-rise rv-stagger-3 grid grid-cols-1 gap-gutter-md lg:gap-gutter-lg items-stretch">
+          {/* Quick-Add Box & Suggested for You */}
+          <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
             <section
               aria-labelledby="quick-add-label"
-              className="bg-sidebar text-on-sidebar rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-md h-full"
+              className={`${suggestions.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} bg-sidebar text-on-sidebar rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-md h-full`}
             >
               <div className="flex items-start justify-between gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
@@ -353,6 +369,16 @@ export default function DashboardPage() {
                 </p>
               )}
             </section>
+            {suggestions.length > 0 && (
+              <SuggestionsCard
+                items={suggestions}
+                onHide={(key) => setSuggestions((prev) => prev.filter((s) => s.key !== key))}
+                onChanged={() => {
+                  loadSummary(period);
+                  refreshStats();
+                }}
+              />
+            )}
           </div>
 
           {/* Category Budget Bars & Recent Entries */}

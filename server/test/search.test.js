@@ -210,6 +210,14 @@ describe('C08 GET /api/expenses', () => {
         'bookstore nov 2025', 'electricity bill', 'tifin', 'review', '100-300 transport',
         'cotton no receipt', 'zzqqxx', 'last week', 'duplicate', '"course fee"', 'a',
       ];
+      // A bare query shows how much of each time is only the trip to the database
+      const trips = [];
+      for (let i = 0; i < 20; i += 1) {
+        const started = performance.now();
+        await getPool().query('SELECT 1');
+        trips.push(performance.now() - started);
+      }
+      trips.sort((a, b) => a - b);
       const base = `http://127.0.0.1:${server.address().port}/api/expenses`;
       const times = [];
       for (let i = 0; i < 50; i += 1) {
@@ -228,7 +236,7 @@ describe('C08 GET /api/expenses', () => {
       }
       times.sort((a, b) => a - b);
       const at = (p) => Math.round(times[Math.ceil(p * times.length) - 1]);
-      console.log(`Search over 5,000 rows, 50 requests: p50 ${at(0.5)}ms, p95 ${at(0.95)}ms, max ${at(1)}ms`);
+      console.log(`Search over 5,000 rows, 50 requests: p50 ${at(0.5)}ms, p95 ${at(0.95)}ms, max ${at(1)}ms. One empty database trip: p50 ${Math.round(trips[9])}ms, p95 ${Math.round(trips[18])}ms`);
     } finally {
       server.close();
       await getPool().query('DELETE FROM users WHERE id = $1', [user.id]);

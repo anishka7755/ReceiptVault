@@ -12,9 +12,9 @@ Tick the box only when the exit test passes. One chunk may take more than one se
 | [x] | C06 | | Image extraction, Add expense screen, voice |
 | [x] | C07 | CORE | Analytics, Dashboard, Budgets and trends |
 | [x] | C08 | | All expenses and smart search |
-| [ ] | C09 | | Proof viewer, review queue, CSV, settings |
-| [ ] | C10 | | Smart suggestions |
-| [ ] | C11 | | Public home page |
+| [x] | C09 | | Proof viewer, review queue, CSV, settings |
+| [x] | C10 | | Smart suggestions |
+| [x] | C11 | | Public home page |
 | [ ] | C12 | | Deploy and free-tier hardening |
 | [ ] | C13 | CORE | Synthetic data and eval harness |
 | [ ] | C14 | CORE | Prompt iterations v1-v3 |

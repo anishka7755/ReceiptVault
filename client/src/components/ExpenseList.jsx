@@ -69,13 +69,20 @@ function displayFields(expense, today, { words, amounts }) {
   };
 }
 
-function MobileCard({ expense, fields, onOpenProof }) {
+function MobileCard({ expense, fields, onOpen }) {
   return (
-    <li className="p-gutter-md flex flex-col gap-gutter-xs">
+    <li className="relative p-gutter-md flex flex-col gap-gutter-xs">
       <div className="flex items-center justify-between gap-gutter-sm">
         <span className="font-title text-title-sm text-on-card min-w-0 [overflow-wrap:anywhere]">
           {fields.name}
         </span>
+        {/* The whole card opens the entry; View proof below sits on top of it */}
+        <button
+          type="button"
+          aria-label={`Open ${expense.merchant || 'expense'}`}
+          onClick={() => onOpen(expense)}
+          className="absolute inset-0 w-full"
+        />
         <span className="font-title text-title-sm text-on-card tabular-nums shrink-0">
           {fields.amount}
         </span>
@@ -94,8 +101,8 @@ function MobileCard({ expense, fields, onOpenProof }) {
           {expense.hasProof && (
             <button
               type="button"
-              onClick={() => onOpenProof(expense)}
-              className="rv-open-proof font-label text-label-sm text-primary underline underline-offset-4 min-h-[44px]"
+              onClick={() => onOpen(expense)}
+              className="relative rv-open-proof font-label text-label-sm text-primary underline underline-offset-4 min-h-[44px]"
             >
               View proof
             </button>
@@ -137,7 +144,7 @@ const CELL = 'px-gutter-sm xl:px-gutter-lg py-gutter-md';
 const CELL_TEXT = `${CELL} font-body text-body-md text-on-surface-variant`;
 
 /** Cards below the lg breakpoint, table from lg up. */
-export default function ExpenseList({ items, today, highlights, sort, onSort, onOpenProof }) {
+export default function ExpenseList({ items, today, highlights, sort, onSort, onOpen }) {
   const rows = items.map((expense) => ({
     expense,
     fields: displayFields(expense, today, highlights),
@@ -151,7 +158,7 @@ export default function ExpenseList({ items, today, highlights, sort, onSort, on
             key={expense.id}
             expense={expense}
             fields={fields}
-            onOpenProof={onOpenProof}
+            onOpen={onOpen}
           />
         ))}
       </ul>
@@ -179,7 +186,14 @@ export default function ExpenseList({ items, today, highlights, sort, onSort, on
                 <td
                   className={`${CELL} font-title text-title-sm text-on-card [overflow-wrap:anywhere]`}
                 >
-                  {fields.name}
+                  <button
+                    type="button"
+                    title="Open this expense"
+                    onClick={() => onOpen(expense)}
+                    className="text-left hover:underline underline-offset-4"
+                  >
+                    {fields.name}
+                  </button>
                   {fields.note && (
                     <span className="block font-body text-label-sm text-on-surface-variant">
                       {fields.note}
@@ -194,7 +208,7 @@ export default function ExpenseList({ items, today, highlights, sort, onSort, on
                   <td className={CELL}>
                     <button
                       type="button"
-                      onClick={() => onOpenProof(expense)}
+                      onClick={() => onOpen(expense)}
                       className="rv-open-proof font-label text-label-lg text-primary underline underline-offset-4 whitespace-nowrap"
                     >
                       View proof

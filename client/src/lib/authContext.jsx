@@ -48,16 +48,23 @@ export function AuthProvider({ children }) {
   }, []);
 
   const userId = user?.id;
+  // Forgets the user in this browser. Enough on its own once the account is deleted.
+  const endSession = useCallback(() => {
+    clearRecentSearches(userId);
+    setAccessToken(null);
+    setUser(null);
+    setStatus('unauthenticated');
+  }, [userId]);
+
   const logout = useCallback(async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } finally {
-      clearRecentSearches(userId);
-      setAccessToken(null);
-      setUser(null);
-      setStatus('unauthenticated');
+      endSession();
     }
-  }, [userId]);
+  }, [endSession]);
+
+  const updateUser = useCallback((changes) => setUser((prev) => ({ ...prev, ...changes })), []);
 
   const value = {
     user,
@@ -65,6 +72,8 @@ export function AuthProvider({ children }) {
     register,
     login,
     logout,
+    endSession,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

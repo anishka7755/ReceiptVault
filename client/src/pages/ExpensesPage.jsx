@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import EditExpenseModal from '../components/EditExpenseModal.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
-import ProofModal from '../components/ProofModal.jsx';
+import ExpenseModal from '../components/ExpenseModal.jsx';
 import SearchBox from '../components/SearchBox.jsx';
 import { apiFetch, mapClientError } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.jsx';
@@ -9,6 +10,7 @@ import {
   SHOW_OPTIONS,
   SORT_OPTIONS,
   buildExpensesPath,
+  buildExportPath,
   changeParams,
   dateOptions,
   getHighlights,
@@ -104,7 +106,11 @@ export default function ExpensesPage() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [categories, setCategories] = useState([]);
   const [recent, setRecent] = useState(() => getRecentSearches(userId));
-  const [proofExpense, setProofExpense] = useState(null);
+  const { refreshStats } = useOutletContext();
+  const [opened, setOpened] = useState(null); // the expense in the details modal
+  const [editing, setEditing] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const searchRef = useRef(null);
   const tableRef = useRef(null);
   const sentQuery = useRef(filters.q);
@@ -168,7 +174,8 @@ export default function ExpensesPage() {
     () => getHighlights(query, data?.interpreted ?? []),
     [query, data?.interpreted],
   );
-  const closeProof = useCallback(() => setProofExpense(null), []);
+  const closeOpened = useCallback(() => setOpened(null), []);
+  const closeEditing = useCallback(() => setEditing(null), []);
 
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / (data?.pageSize ?? 20)));
@@ -189,6 +196,30 @@ export default function ExpensesPage() {
     if (text.trim()) setRecent(saveRecentSearch(userId, text));
   }
 
+  /** Show the changed entry in the list and the sidebar. */
+  function reload() {
+    retry();
+    refreshStats();
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    setExportError('');
+    try {
+      const blob = await apiFetch(buildExportPath(filters, today), { as: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `receiptvault-${today}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(mapClientError(err));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   function goToPage(page) {
     update({ page });
     tableRef.current?.scrollIntoView({ block: 'start' });
@@ -199,7 +230,7 @@ export default function ExpensesPage() {
     highlights,
     sort: filters.sort,
     onSort: (sort) => update({ sort }),
-    onOpenProof: setProofExpense,
+    onOpen: setOpened,
   };
 
   return (
@@ -249,10 +280,22 @@ export default function ExpensesPage() {
           <span
             role="status"
             data-testid="search-summary"
-            className="font-body text-body-md text-on-surface-variant tabular-nums"
+            className="order-last w-full sm:order-none sm:w-auto sm:ml-auto font-body text-body-md text-on-surface-variant tabular-nums"
           >
             {loading ? 'Searching...' : summary}
           </span>
+          <button
+            type="button"
+            disabled={exporting || total === 0}
+            aria-label="Download CSV"
+            onClick={handleExport}
+            className={`${PILL} disabled:opacity-60`}
+          >
+            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
+              download
+            </span>
+            <span>{exporting ? 'Saving...' : 'CSV'}</span>
+          </button>
         </div>
 
         <div
@@ -333,6 +376,15 @@ export default function ExpensesPage() {
           )}
         </div>
       </section>
+
+      {exportError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-over-budget bg-over-budget-container text-on-over-budget-container p-gutter-md font-body text-body-md"
+        >
+          {exportError}
+        </p>
+      )}
 
       {error && (
         <div
@@ -462,7 +514,41 @@ export default function ExpensesPage() {
         </section>
       )}
 
-      {proofExpense && <ProofModal expense={proofExpense} onClose={closeProof} />}
+      {opened && (
+        <ExpenseModal
+          expense={opened}
+          timezone={user?.timezone}
+          onClose={closeOpened}
+          onChanged={(updated) => {
+            setOpened(updated);
+            reload();
+          }}
+          onEdit={() => {
+            setEditing(opened);
+            closeOpened();
+          }}
+          onDeleted={() => {
+            closeOpened();
+            reload();
+          }}
+        />
+      )}
+      {editing && (
+        <EditExpenseModal
+          expense={editing}
+          categories={categories}
+          today={today}
+          onClose={closeEditing}
+          onSaved={() => {
+            closeEditing();
+            reload();
+          }}
+          onDuplicate={() => {
+            closeEditing();
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

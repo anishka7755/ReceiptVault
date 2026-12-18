@@ -47,6 +47,17 @@ export function formatFullDate(isoDate) {
   return `${formatShortDate(isoDate)} ${String(isoDate).slice(0, 4)}`;
 }
 
+/** "26 Nov, 8:45 PM" in the account's timezone. */
+export function formatMoment(instant, timeZone) {
+  const options = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true };
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { ...options, timeZone })
+      .formatToParts(new Date(instant))
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.day} ${parts.month}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+}
+
 export function formatMonthLabel(yyyyMm) {
   if (!yyyyMm) return '';
   const [y, m] = String(yyyyMm).split('-').map(Number);

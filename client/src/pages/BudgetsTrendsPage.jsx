@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import CategoriesModal from '../components/CategoriesModal.jsx';
 import { apiFetch } from '../lib/api.js';
 import {
   formatINR,
@@ -55,6 +56,8 @@ export default function BudgetsTrendsPage() {
   const [patterns, setPatterns] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [editingLimits, setEditingLimits] = useState(false);
+  const closeLimits = useCallback(() => setEditingLimits(false), []);
 
   const loadData = useCallback(async (monthStr) => {
     setError('');
@@ -279,9 +282,18 @@ export default function BudgetsTrendsPage() {
         aria-labelledby="cat-budgets-title"
         className="rv-rise rv-stagger-2 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
       >
-        <h2 id="cat-budgets-title" className="font-headline text-title-lg text-on-card">
-          Monthly budget bars
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 id="cat-budgets-title" className="font-headline text-title-lg text-on-card">
+            Monthly budget bars
+          </h2>
+          <button
+            type="button"
+            onClick={() => setEditingLimits(true)}
+            className="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container min-h-[44px] lg:min-h-0"
+          >
+            Set limits
+          </button>
+        </div>
         {filteredCategories.length === 0 ? (
           <p className="font-body text-body-md text-on-surface-variant">
             {activeFilter === 'over'
@@ -520,6 +532,14 @@ export default function BudgetsTrendsPage() {
           </p>
         </section>
       </div>
+
+      {editingLimits && (
+        <CategoriesModal
+          month={selectedMonth}
+          onClose={closeLimits}
+          onSaved={() => loadData(selectedMonth)}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.jsx';
@@ -55,11 +55,14 @@ export default function AppShell() {
 
   const { reviewCount, proofPercent } = navStats;
 
-  useEffect(() => {
-    let cancelled = false;
+  // A slow older answer must not replace a newer one
+  const latestStats = useRef(0);
+  const refreshStats = useCallback(() => {
+    latestStats.current += 1;
+    const request = latestStats.current;
     apiFetch('/analytics/summary?period=this_month')
       .then((data) => {
-        if (!cancelled && data) {
+        if (data && request === latestStats.current) {
           setNavStats({
             reviewCount: Number(data.reviewCount || 0),
             proofPercent: Number(data.proofPercent || 0),
@@ -67,10 +70,14 @@ export default function AppShell() {
         }
       })
       .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [location.pathname]);
+  }, []);
+
+  useEffect(() => {
+    refreshStats();
+  }, [location.pathname, refreshStats]);
+
+  // Pages call this after changing an entry, so the badge and coverage stay right
+  const outletContext = useMemo(() => ({ refreshStats }), [refreshStats]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -263,7 +270,7 @@ export default function AppShell() {
 
         {/* Main Content */}
         <main className="flex-1 min-w-0 lg:pl-72">
-          <Outlet />
+          <Outlet context={outletContext} />
         </main>
       </div>
     </div>

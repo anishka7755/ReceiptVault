@@ -10,6 +10,7 @@ import {
   formatExpense,
   insertExpenseEvent,
 } from './expenseModel.js';
+import { findUsualAmounts } from './habitService.js';
 import { buildReply } from './replyBuilder.js';
 
 export {
@@ -137,17 +138,45 @@ function clearAiReasonsIfCoreValid(reasons, amount, expenseDate) {
   return reasons;
 }
 
+/** An amount the review card can offer: the one that was read, or the usual one. */
+function suggestAmount(row, usual) {
+  if (row.amount != null) return null;
+  const reasons = row.review_reasons ?? [];
+  const read = Number(row.extraction?.amount);
+  if (reasons.includes('UNGROUNDED_AMOUNT') && read > 0) {
+    return { value: read.toFixed(2), from: 'read' };
+  }
+  const usualAmount = reasons.includes('MISSING_AMOUNT') && usual.get(row.merchant_key);
+  return usualAmount ? { value: usualAmount, from: 'usual' } : null;
+}
+
 export async function listReviewExpenses(userId) {
   const pool = getPool();
   const res = await pool.query(
-    `SELECT ${EXPENSE_SELECT_COLS}
+    `SELECT ${EXPENSE_SELECT_COLS}, e.extraction
      FROM expenses e
      LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
      WHERE e.user_id = $1 AND e.status <> 'LOGGED'
      ORDER BY e.logged_at DESC`,
     [userId],
   );
-  const items = res.rows.map(formatExpense);
+  const earlierIds = res.rows.map((row) => row.duplicate_of).filter(Boolean);
+  const [usual, earlier] = await Promise.all([
+    findUsualAmounts(pool, userId, res.rows.map((row) => row.merchant_key)),
+    pool.query(
+      `SELECT ${EXPENSE_SELECT_COLS}
+       FROM expenses e
+       LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
+       WHERE e.user_id = $1 AND e.id = ANY($2::uuid[])`,
+      [userId, earlierIds],
+    ),
+  ]);
+  const earlierById = new Map(earlier.rows.map((row) => [row.id, formatExpense(row)]));
+  const items = res.rows.map((row) => ({
+    ...formatExpense(row),
+    earlier: earlierById.get(row.duplicate_of) ?? null,
+    suggestedAmount: suggestAmount(row, usual),
+  }));
   return { items, count: items.length };
 }
 
@@ -308,8 +337,16 @@ export async function editExpense(userId, expenseId, patch) {
       nextStatus = 'LOGGED';
       reasons = [];
     } else if (reasons.length === 0 && nextAmount != null && nextExpenseDate != null) {
-      nextStatus = 'LOGGED';
-      nextDuplicateOf = null;
+      const nearDup = await findNearDuplicate(client, {
+        userId,
+        excludeId: expenseId,
+        merchantKey: nextMerchantKey,
+        amount: nextAmount.toFixed(2),
+        expenseDate: nextExpenseDate,
+      });
+      nextStatus = nearDup ? 'DUPLICATE_FLAGGED' : 'LOGGED';
+      nextDuplicateOf = nearDup?.id ?? null;
+      reasons = nearDup ? ['NEAR_DUPLICATE'] : [];
     } else {
       nextStatus = 'NEEDS_REVIEW';
     }
@@ -633,12 +670,9 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} },
         });
       }
 
+      // Amount and date are valid by now, so only an unconfirmed "not a receipt" can remain.
       const remainingReasons = (existing.review_reasons || []).filter(
-        (r) =>
-          r !== 'NEAR_DUPLICATE' &&
-          r !== 'EXACT_PROOF' &&
-          r !== 'AI_UNAVAILABLE' &&
-          r !== 'INVALID_OUTPUT',
+        (r) => r === 'NOT_A_RECEIPT' && !fields.confirmReceipt,
       );
       const nextStatus = remainingReasons.length === 0 ? 'LOGGED' : 'NEEDS_REVIEW';
 
@@ -724,12 +758,9 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} },
         amount: nextAmount.toFixed(2),
         expenseDate: dateCheck.expenseDate,
       });
-      if (nearDup) {
-        await client.query('ROLLBACK');
-        throw new AppError(409, 'CONFLICT', 'This looks like a duplicate expense.', {
-          duplicateOf: nearDup,
-        });
-      }
+      // Keep what the user entered even when it is a duplicate, so Keep both can finish it.
+      const nextStatus = nearDup ? 'DUPLICATE_FLAGGED' : 'LOGGED';
+      const nextReasons = nearDup ? ['NEAR_DUPLICATE'] : [];
 
       await client.query(
         `UPDATE expenses
@@ -740,12 +771,12 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} },
              category_id = $5,
              category_source = $6,
              note = $7,
-             status = 'LOGGED',
-             review_reason = NULL,
-             review_reasons = '{}',
-             duplicate_of = NULL,
+             status = $8,
+             review_reason = $9,
+             review_reasons = $10,
+             duplicate_of = $11,
              updated_at = now()
-         WHERE id = $8 AND user_id = $9`,
+         WHERE id = $12 AND user_id = $13`,
         [
           nextAmount.toFixed(2),
           dateCheck.expenseDate,
@@ -754,6 +785,10 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} },
           nextCategoryId,
           nextCategorySource,
           nextNote,
+          nextStatus,
+          nextReasons[0] ?? null,
+          nextReasons,
+          nearDup?.id ?? null,
           expenseId,
           userId,
         ],
@@ -762,8 +797,15 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} },
       await insertExpenseEvent(client, {
         expenseId,
         userId,
-        event: 'resolved_log',
+        event: nearDup ? 'flagged_duplicate' : 'resolved_log',
       });
+
+      if (nearDup) {
+        await client.query('COMMIT');
+        throw new AppError(409, 'CONFLICT', 'This looks like a duplicate expense.', {
+          duplicateOf: nearDup,
+        });
+      }
 
       const updatedRow = await fetchExpenseRow(client, userId, expenseId);
       await client.query('COMMIT');

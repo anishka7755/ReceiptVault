@@ -8,35 +8,41 @@ Plan status: none (AWAITING_APPROVAL | APPROVED | IN_PROGRESS)
 Plan:
 
 ## Completed
-Older chunks (C01–C05): see [docs/history/C01-C05.md](history/C01-C05.md).
-- **C06 — Image extraction, Add expense screen, voice:** 3 synthetic fixture receipt PNGs + `server/test/image_intake.test.js`, `intakeService` storing `_meta` (`provider`, `model`, `prompt_version`, `latency_ms`) inside `extraction`, `client/src/lib/imageDownscale.js`, `client/src/pages/AddExpensePage.jsx` (chat stream matching `add_expense` design HTML, `logged` Undo/Change, `question` chips/Decide later/custom input, `duplicate` Keep both/Discard/View earlier, `held` Fix now, drag-drop & picker preview/remove, Web Speech API `Speak` with unsupported hint, reading dots, error/offline/session-expired states), and Playwright tests (`add_expense.spec.js`, `responsive.spec.js`, `motion.spec.js`).
-- **C07 — Analytics, Dashboard, Budgets and trends (CORE):** `analyticsService.js` & `routes/analytics.js` (`GET /api/analytics/summary`, `/trends`, `/patterns` over `LOGGED` expenses only, `Uncategorized` included, `BigInt` paise math, timezone-safe period/month bounds, zero-filled daily/6-month trends, day-of-week & time-of-day with `unknown`), `DashboardPage.jsx` (period chips, review banner hidden at 0, KPIs, Quick Add posting to `/api/intake/text` -> `/app/add`, category budget bars, 3 latest logged entries), `BudgetsTrendsPage.jsx` (month selector, budget-only filter chips, cumulative SVG daily chart, 6-month vertical bars, day-of-week with highest day highlighted, time-of-day with `Unknown`), live sidebar stats in `AppShell.jsx`, `server/test/analytics.test.js`, and Playwright tests (`dashboard_budgets.spec.js`, `responsive.spec.js`, `motion.spec.js`).
-- **C08 — All expenses and smart search:** `rules/searchQuery.js` (pure parser for the whole SEARCH.md table, longest phrase first), `services/searchService.js` + `GET /api/expenses` (parameterized, whitelisted sort, chips, totals, close matches with `word_similarity` ≥ 0.4), `ExpensesPage`, `SearchBox`, `ExpenseList` (table from lg, cards below), `ProofModal` (image only; zoom and history are C09), URL-held filters, recent searches, `npm run seed`. Also fixed two C06/C07 bugs (see BUGLOG).
+Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md).
+- **C09 — Proof viewer, review queue, CSV, settings:** `ExpenseModal` (private image, zoom 75-150%, history, attach receipt, change, delete), `ReviewPage`, `EditExpenseModal`, `GET /api/export.csv`, `GET/PATCH /api/settings`, `DELETE /api/me`, `CategoriesModal` (names and monthly limits, also from Budgets), `DeleteDataModal`.
+- **C10 — Smart suggestions:** `rules/habits.js` (pure thresholds), `services/habitService.js`, `/api/suggestions`, `/api/habits`, usual amount chip, remembered category, Dashboard card, Settings switches and learned list.
+- **C11 — Public home page:** `LandingPage`, `PublicHeader` (left drawer on phones), `styles/motion-home.css` scoped to `.rv-home`.
 
 ## Decisions and why
-- Owner approved batching consecutive non-CORE chunks (2026-12-18); recorded in CLAUDE.md.
-- Cards switch to the table at lg, not md as in the exported HTML: RESPONSIVE.md and DESIGN_SCREENS.md both say lg.
-- Newest first puts entries with no date on top, so unfinished entries are not lost on the last page.
-- Category words are matched to category ids in JS, so the SQL has no join in its text condition and can use the trigram index.
-- The client builds each URL change from `window.location`, because the router's copy can lag and drop one of two quick changes.
-- Money stays in SQL `numeric` and `BigInt` paise; amounts typed in search stay strings.
+- Owner approved batching consecutive non-CORE chunks (2026-12-18); recorded in CLAUDE.md. C09-C11 share one commit because C09 and C10 change the same files.
+- Fixing a held entry that turns out to be a duplicate now keeps the typed values and flags it, so Keep both can finish it. It used to fail with no way forward.
+- Delete my data also closes the account (`DELETE /me`); the dialog says so. Photos go first, under the user's lock.
+- An untouched category is not sent when editing, so it is never learned as the user's choice.
+- Home keyframes are named `rv-home-rise-fade`: keyframe names are global and the app's rise is 14px, not 18px.
+- `tests/real_api.spec.js` runs the real client against the real server on the test database (fake AI and storage), because mocks had hidden three client/API mismatches.
 
 ## Files changed
-- Server: `rules/searchQuery.js`, `rules/date.js`, `services/searchService.js`, `routes/expenses.js`, `db/seedExpenses.js`, `test/search_query.test.js`, `test/search.test.js`
-- Client: `pages/ExpensesPage.jsx`, `components/{SearchBox,ExpenseList,ProofModal,AppShell}.jsx`, `lib/{expenseSearch,api,format}.js`, `lib/authContext.jsx`, `pages/{AddExpensePage,DashboardPage}.jsx`, `App.jsx`
-- Other: `scripts/seed.mjs`, `package.json`, `tests/*.spec.js`, `tests/expenses_mocks.js`, `CLAUDE.md`, `.claude/skills/`
+- Server: `rules/habits.js`, `services/{habitService,accountService,exportCsv,searchService,expenseService,intakeService,replyBuilder}.js`, `routes/{habits,account}.js`, `app.js`, `test/{habits,review_settings,search}.test.js`, `test/e2eServer.js`
+- Client: `pages/{Review,Settings,Landing,Expenses,Dashboard,BudgetsTrends,AddExpense}Page.jsx`, `components/{Modal,ExpenseModal,EditExpenseModal,CategoriesModal,DeleteDataModal,SuggestionsCard,PublicHeader,ExpenseList,AppShell}.jsx`, `lib/{reviewReasons,timezones,format,expenseSearch,authContext}`, `styles/motion-home.css`
+- Tests: `tests/{real_api,home,responsive,motion,expenses}.spec.js`, `tests/expenses_mocks.js`
 
 ## Tests and results
-- `npm test`: 12 files, 146 tests passed (C08 adds 45 rule tests and 40 API tests).
-- Search speed, 5,000 synthetic rows, 50 mixed searches over HTTP from this machine to the remote test database: p50 192ms, **p95 415ms**, max 790ms. Goal under 500ms: met. An earlier run gave p95 444ms.
-- `npm run test:responsive`: 67 passed (C08 adds 10 page tests, 6 widths with chips, recent searches, no results and proof open, and 2 motion tests). The 44px check now rounds sizes, because a running animation can report 43.99.
-- `npm run lint`: exited 0.
-- **Manual check pending user confirmation:**
-  - (C02) Open `npm run dev`, sign up at `/signup`, verify redirect to `/app` and mobile drawer/sign-out flow.
-  - (C06) On `/app/add` with `npm run dev`, upload one synthetic receipt with a real `GEMINI_API_KEY` in `.env` and confirm validated fields or `NEEDS_REVIEW`; verify `Add expense` UI & motion at 1280px and 375px.
-  - (C07) Open `/app` and `/app/budgets` with `npm run dev` (alongside `npm run design:preview`) at 1280px and 375px; verify period chips, Quick Add -> `/app/add`, budget bars, charts, and `rv-bar`/`rv-vbar` motion.
-  - (C08) Run `npm run seed -- <your account email>`, open `/app/expenses` beside `design-preview/all_expenses.html` at 1280px and 375px. Try "tiffin", "over 500 last month", "tifin". Seeded entries have no real image, so View proof shows its error state; use an uploaded receipt to see one.
-- **C08 visible differences to approve:** total and logged sum replace "5 of 25 entries" and also show on phones; sort arrow on the active header; "Sort by" select below lg (cards have no headers); the year shows when it is not this year; a note line shows when only the note matched; tighter cells from 1024 to 1279px; CSV button waits for C09; sidebar card keeps the live stats from C07.
+- `npm test`: 14 files, 178 tests passed. `npm run test:responsive`: 82 passed. `npm run lint`: exited 0.
+- **Search speed goal (p95 under 500ms over 5,000 rows) is not met reliably from this machine.** p95 across runs: 415, 444, 583, 611, 949 and 979ms. The database itself takes at most 25ms per query (EXPLAIN ANALYZE); one empty trip to it takes about 90ms, with spikes to 240ms, and a search needs 2 or 3 trips. Measure again in C12 with the server near the database.
+- **Manual checks pending user confirmation** (use `npm run dev` beside `npm run design:preview`, at 1280px and 375px):
+  - (C02) Sign up, redirect to `/app`, phone menu, sign out.
+  - (C06) One receipt upload with a real `GEMINI_API_KEY`.
+  - (C07) Dashboard and Budgets look and motion.
+  - (C08) `npm run seed -- <your account email>`, then search on `/app/expenses`.
+  - (C09) Review cards, a real receipt in the viewer with zoom, the CSV in Excel or Sheets, Settings.
+  - (C10) Suggested card on Dashboard (needs the same shop and amount on 3 of the last 7 days).
+  - (C11) Home page and its motion.
+- **Visible differences to approve:**
+  - C08: total and logged sum replace "5 of 25 entries"; sort arrow; "Sort by" below lg; year on older dates; a note line when only the note matched; tighter cells from 1024 to 1279px.
+  - C09: Review cards add View proof, and Edit next to Confirm; discard asks first. The expense window adds Change, Delete and Attach receipt. Settings adds "Manage categories and limits"; Budgets adds "Set limits". Currency is greyed out (read only).
+  - C11: signed-in phones show "Dashboard" in the top bar, as the full label does not fit at 320px.
+  - Sidebar card keeps the live stats from C07 on every page.
+- Monthly limits do not carry over to the next month (as specified).
 
 ## Known bugs
 None.
@@ -58,7 +64,7 @@ None.
 - `npm run lint` — runs ESLint across all workspaces.
 
 ## Next chunk
-C09 — Proof viewer, review queue, CSV, settings
+C12 — Deploy and free-tier hardening (owner creates the accounts and sets the secrets)
 
 ## Open questions
 None.

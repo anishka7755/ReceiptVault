@@ -102,6 +102,12 @@ export function buildExpensesPath(filters, today) {
   return `/expenses?${params}`;
 }
 
+/** The same search and filters as the page, without paging. */
+export function buildExportPath(filters, today) {
+  const [, query] = buildExpensesPath(filters, today).split('?');
+  return `/export.csv?${query}`;
+}
+
 /* ---------- Search words ---------- */
 
 /** Where each understood part sits in the query. Parts arrive in typed order. */

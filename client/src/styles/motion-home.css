@@ -1,0 +1,112 @@
+/* Home page only, from docs/design/motion-home.css. Do not retime.
+   Everything is scoped to .rv-home, and the rise has its own keyframe name, because it
+   moves 18px here and 14px on app pages. */
+html:has(.rv-home) {
+  scroll-behavior: smooth;
+}
+
+/* Keeps a section heading clear of the sticky top bar when a link jumps to it */
+.rv-home section[id] {
+  scroll-margin-top: 56px;
+}
+
+.rv-home .rv-dotted-bg {
+  background-image: radial-gradient(#c3c8c0 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+
+@keyframes rv-home-rise-fade {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rv-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.rv-home .rv-rise {
+  animation: rv-home-rise-fade 1050ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.rv-home .rv-stagger-1 {
+  animation-delay: 0ms;
+}
+
+.rv-home .rv-stagger-2 {
+  animation-delay: 180ms;
+}
+
+.rv-home .rv-stagger-3 {
+  animation-delay: 360ms;
+}
+
+.rv-home .rv-float-1 {
+  animation: rv-float 4.8s ease-in-out infinite;
+}
+
+.rv-home .rv-float-2 {
+  animation: rv-float 5.6s ease-in-out 0.8s infinite;
+}
+
+.rv-home .rv-reveal {
+  transition: transform 700ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.rv-home .rv-reveal.is-visible {
+  transform: translateY(0);
+}
+
+#feature-preview {
+  transition:
+    opacity 340ms ease-out,
+    transform 340ms ease-out;
+}
+
+#feature-preview.is-switching {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+#public-nav-drawer {
+  animation: rv-drawer-slide 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.rv-home) {
+    scroll-behavior: auto;
+  }
+
+  #public-nav-drawer {
+    animation: none !important;
+  }
+
+  .rv-home .rv-rise,
+  .rv-home .rv-float-1,
+  .rv-home .rv-float-2 {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .rv-home .rv-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  #feature-preview {
+    transition: none !important;
+  }
+}

@@ -23,11 +23,18 @@ test.describe('C08 All expenses', () => {
 
   test('searches after a pause, keeps the URL, highlights and shows totals', async ({ page }) => {
     const requests = await mockExpensesApi(page);
+    await page.clock.install();
     await page.goto('/app/expenses');
     await expect(page.getByTestId('search-summary')).toHaveText('45 entries · ₹10,00,450 logged');
 
     const before = requests.length;
-    await search(page).pressSequentially('tiffin', { delay: 20 });
+    // A stopped clock makes the pause exact, however slow the machine is
+    await page.clock.pauseAt(Date.now() + 60000);
+    await search(page).pressSequentially('tiffin');
+    await page.clock.runFor(240);
+    expect(requests).toHaveLength(before);
+    await page.clock.runFor(20);
+    await page.clock.resume();
     await expect(page).toHaveURL(/q=tiffin/);
     await expect(page.locator('table mark').first()).toHaveText('Tiffin');
     await expect(page.locator('table')).toContainText('tiffin boxes for the office');

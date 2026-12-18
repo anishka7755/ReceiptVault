@@ -213,3 +213,42 @@ for (const width of WIDTHS) {
     await checkResponsive(page, '/app/expenses (proof open)', width);
   });
 }
+
+for (const width of WIDTHS) {
+  test(`/app/review, /app/settings and their open states are responsive at ${width}px`, async ({
+    page,
+  }) => {
+    await mockExpensesApi(page);
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/app/review', { waitUntil: 'networkidle' });
+    await checkResponsive(page, '/app/review', width);
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await page.getByRole('button', { name: 'Discard' }).last().click();
+    await checkResponsive(page, '/app/review (answering and discarding)', width);
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await expect(page.getByRole('dialog', { name: 'Fix expense' })).toBeVisible();
+    await checkResponsive(page, '/app/review (editing)', width);
+
+    await page.goto('/app/settings', { waitUntil: 'networkidle' });
+    await checkResponsive(page, '/app/settings', width);
+    await page.getByRole('button', { name: 'Manage categories and limits' }).click();
+    await page.getByRole('button', { name: 'Delete Food' }).click();
+    await checkResponsive(page, '/app/settings (categories)', width);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Delete my data' }).click();
+    await checkResponsive(page, '/app/settings (delete)', width);
+
+    await page.goto('/app', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('region', { name: 'Suggested for you' })).toBeVisible();
+    await checkResponsive(page, '/app (suggestions)', width);
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('link', { name: 'Go to dashboard' }).first()).toBeInViewport();
+    await checkResponsive(page, '/ (signed in)', width);
+    if (width < 768) {
+      await page.getByRole('button', { name: 'Open navigation menu' }).click();
+      await checkResponsive(page, '/ (menu open)', width);
+    }
+  });
+}

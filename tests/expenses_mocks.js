@@ -38,6 +38,39 @@ const ITEMS = [
   makeExpense(4, { merchant: 'Chai Point', expenseDate: null, status: 'DUPLICATE_FLAGGED' }),
 ];
 
+const LONG_NAME = 'Shree Venkateshwara Wholesale Provisions and General Merchants';
+const held = (n, reason, changes) =>
+  makeExpense(n, {
+    status: 'NEEDS_REVIEW',
+    reviewReason: reason,
+    reviewReasons: [reason],
+    earlier: null,
+    suggestedAmount: null,
+    ...changes,
+  });
+const REVIEW = [
+  held(21, 'MISSING_DATE', { merchant: LONG_NAME, expenseDate: null, amount: '1000000.00' }),
+  held(22, 'MISSING_AMOUNT', {
+    merchant: 'House Rent',
+    amount: null,
+    note: 'paid rent today',
+    hasProof: false,
+    suggestedAmount: { value: '12000.00', from: 'usual' },
+  }),
+  held(23, 'NEAR_DUPLICATE', { status: 'DUPLICATE_FLAGGED', earlier: makeExpense(1) }),
+];
+const SUGGESTIONS = ['Chai Point', LONG_NAME].map((merchant, i) => ({
+  key: `shop-${i}`,
+  merchant,
+  amount: '20.00',
+  category: 'Food',
+  reason: 'Logged 4 times in the last 7 days',
+}));
+const HABITS = [
+  { key: 'chai', merchant: 'Chai Point', category: 'Food', usualAmount: '20.00', neverSuggest: false },
+  { key: 'long', merchant: LONG_NAME, category: 'Food', usualAmount: '12000.00', neverSuggest: true },
+];
+
 /** Returns the list of /api/expenses requests, newest last. */
 export async function mockExpensesApi(page, respond = () => ({})) {
   const requests = [];
@@ -60,6 +93,38 @@ export async function mockExpensesApi(page, respond = () => ({})) {
     route.fulfill(json({ reviewCount: 2, proofPercent: 72, categories: [], recentEntries: [] })),
   );
   await page.route('**/api/categories', (route) => route.fulfill(json({ categories: [FOOD] })));
+  await page.route('**/api/budgets*', (route) =>
+    route.fulfill(json({ budgets: [{ id: 'b1', categoryId: FOOD.id, limit: '7000.00' }] })),
+  );
+  await page.route('**/api/suggestions', (route) =>
+    route.fulfill(json({ enabled: true, items: SUGGESTIONS })),
+  );
+  await page.route('**/api/habits', (route) => route.fulfill(json({ items: HABITS })));
+  await page.route('**/api/settings', (route) =>
+    route.fulfill(
+      json({
+        settings: {
+          timezone: 'Asia/Kolkata',
+          currency: 'INR',
+          suggestionsEnabled: true,
+          habitsEnabled: true,
+        },
+      }),
+    ),
+  );
+  await page.route('**/api/expenses/review', (route) =>
+    route.fulfill(json({ items: REVIEW, count: REVIEW.length })),
+  );
+  await page.route(/\/api\/expenses\/[0-9a-f-]{36}$/, (route) =>
+    route.fulfill(
+      json({
+        events: [
+          { id: 1, event: 'created', detail: { source: 'text' }, createdAt: '2025-11-26T15:15:00Z' },
+          { id: 2, event: 'proof_attached', detail: null, createdAt: '2025-11-26T15:16:00Z' },
+        ],
+      }),
+    ),
+  );
   await page.route('**/api/expenses/*/proof', (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: PNG }),
   );

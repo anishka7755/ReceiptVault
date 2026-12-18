@@ -11,7 +11,26 @@ import {
   formatExpense,
   insertExpenseEvent,
 } from './expenseModel.js';
+import { findRememberedCategory, findUsualAmounts } from './habitService.js';
 import { buildReply } from './replyBuilder.js';
+
+// Habit help is optional: if a lookup fails, the entry is still saved without it.
+
+/** When the model gave no usable category, fall back to the user's own past choice. */
+async function applyHabits(pool, userId, evalResult) {
+  if (evalResult.categoryId) return evalResult;
+  const categoryId = await findRememberedCategory(pool, userId, evalResult.merchantKey).catch(
+    () => null,
+  );
+  return categoryId ? { ...evalResult, categoryId, categorySource: 'habit' } : evalResult;
+}
+
+/** Only looked up when the reply may ask for the amount. */
+async function findUsualAmountFor(pool, userId, row) {
+  if (!row.review_reasons?.includes('MISSING_AMOUNT')) return null;
+  const usual = await findUsualAmounts(pool, userId, [row.merchant_key]).catch(() => null);
+  return usual?.get(row.merchant_key) ?? null;
+}
 
 async function loadUserIntakeContext(pool, userId) {
   const [userRes, catRes] = await Promise.all([
@@ -190,15 +209,19 @@ export async function processTextIntake({
     categories: userCategories.map((c) => c.name),
   });
 
-  const evalResult = evaluateIntakeRules({
-    llmResult,
-    note,
-    source,
-    userCategories,
-    userCurrency: userMeta.currency,
-    timezone: userMeta.timezone,
-    loggedAt,
-  });
+  const evalResult = await applyHabits(
+    pool,
+    userId,
+    evaluateIntakeRules({
+      llmResult,
+      note,
+      source,
+      userCategories,
+      userCurrency: userMeta.currency,
+      timezone: userMeta.timezone,
+      loggedAt,
+    }),
+  );
 
   const { row, duplicateOfObj } = await runIntakeTransaction({
     pool,
@@ -222,6 +245,7 @@ export async function processTextIntake({
     rawExtraction: llmResult?.data ?? null,
     timezone: userMeta.timezone,
     now: loggedAt,
+    usualAmount: await findUsualAmountFor(pool, userId, row),
   });
 }
 
@@ -277,15 +301,19 @@ export async function processImageIntake({
     };
   }
 
-  const evalResult = evaluateIntakeRules({
-    llmResult,
-    note,
-    source: 'upload',
-    userCategories,
-    userCurrency: userMeta.currency,
-    timezone: userMeta.timezone,
-    loggedAt,
-  });
+  const evalResult = await applyHabits(
+    pool,
+    userId,
+    evaluateIntakeRules({
+      llmResult,
+      note,
+      source: 'upload',
+      userCategories,
+      userCurrency: userMeta.currency,
+      timezone: userMeta.timezone,
+      loggedAt,
+    }),
+  );
 
   const { row, duplicateOfObj } = await runIntakeTransaction({
     pool,
@@ -309,5 +337,6 @@ export async function processImageIntake({
     rawExtraction: llmResult?.data ?? null,
     timezone: userMeta.timezone,
     now: loggedAt,
+    usualAmount: await findUsualAmountFor(pool, userId, row),
   });
 }

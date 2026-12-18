@@ -38,11 +38,11 @@ question only for kind question; duplicateOf only for duplicate.
 - GET /expenses?q&from&to&categoryId(uuid|none)&status=all|LOGGED|NEEDS_REVIEW|DUPLICATE_FLAGGED&proof=yes|no&min&max&sort=date|amount|logged&order=asc|desc&page=1&pageSize=20 (max 100) -> {items,total,page,pageSize,loggedTotal,interpreted:[{kind,label,text}],closeMatches}; status defaults to all; q rules in SEARCH.md; newest first lists entries with no date first; closeMatches is a list of Expense (max 5), filled only when total is 0
 - GET /expenses/:id/proof -> image bytes (owner only, Cache-Control private)
 - POST /expenses/:id/proof multipart image -> {expense}; only if hasProof false; no model call; 409 with duplicateOf if the hash already exists
-- GET /expenses/review -> {items,count}
+- GET /expenses/review -> {items,count}; each item is an Expense plus earlier (the Expense it repeats, or null) and suggestedAmount ({value, from:"usual"|"read"} or null)
 - GET /expenses/:id -> {expense, events, duplicateOf}
 - PATCH /expenses/:id {amount?,merchant?,categoryId?,expenseDate?,expenseTime?,note?} -> {expense}; re-runs rules; categorySource becomes user
 - POST /expenses/:id/answer {field,value} -> Reply
-- POST /expenses/:id/resolve {action:"log"|"keep_both"|"discard", fields?} -> {expense|null}. log: NEEDS_REVIEW with valid fields; may return duplicate (409 CONFLICT with duplicateOf). keep_both: only DUPLICATE_FLAGGED, needs amount and date, sets dup_override. discard: delete
+- POST /expenses/:id/resolve {action:"log"|"keep_both"|"discard", fields?} -> {expense|null}. log: NEEDS_REVIEW with valid fields; may return duplicate (409 CONFLICT with duplicateOf; the values are kept and the entry becomes DUPLICATE_FLAGGED). NOT_A_RECEIPT needs fields.confirmReceipt true. keep_both: only DUPLICATE_FLAGGED, needs amount and date, sets dup_override. discard: delete
 - DELETE /expenses/:id -> 204 (used by Undo). Removes image only if unshared
 
 ## Suggestions and habits
@@ -55,8 +55,8 @@ question only for kind question; duplicateOf only for duplicate.
 :key is the URL-encoded merchant_key.
 
 ## Settings
-- GET /settings ; PATCH /settings {timezone?,displayName?,suggestionsEnabled?,habitsEnabled?}
-- DELETE /me {password, confirm:"DELETE"} -> 204; deletes images then rows; on image failure return 502 and keep rows
+- GET /settings ; PATCH /settings {timezone?,displayName?,suggestionsEnabled?,habitsEnabled?} -> {settings:{timezone,currency,displayName,suggestionsEnabled,habitsEnabled}}
+- DELETE /me {password, confirm:"DELETE"} -> 204; deletes images, then the account and all its rows; on image failure return 502 and keep rows; a wrong password is 400 VALIDATION
 
 ## Analytics (LOGGED only)
 - GET /analytics/summary?period=this_month|past_week|past_month|all&month -> {spent,budgetTotal,budgetRemaining,proofPercent,entryCount,reviewCount,categories:[{id,name,spent,limit}]} (includes Uncategorized; budgetRemaining = chosen or current month limits minus spend in budgeted categories; period changes spent, entryCount and proofPercent only; past_week = last 7 days, past_month = last 30)

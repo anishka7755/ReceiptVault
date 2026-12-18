@@ -156,6 +156,7 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await page.getByRole('button', { name: 'Record' }).click();
     await expect(page).toHaveURL(/\/app\/add$/);
     await expect(page.getByText('Done ✓ ₹85 at Metro Auto')).toBeVisible();
+    await expect(page.getByText('Auto ₹85 to Metro', { exact: true })).toBeVisible();
     expect(sentBody).toEqual({ note: 'Auto ₹85 to Metro' });
   });
 

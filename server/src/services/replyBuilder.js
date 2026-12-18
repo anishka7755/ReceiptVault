@@ -47,6 +47,7 @@ export function buildReply({
   timezone = 'Asia/Kolkata',
   now = new Date(),
   overrideHeldMessage = null,
+  usualAmount = null,
 } = {}) {
   if (expense.status === 'LOGGED') {
     const parts = [`Done ✓ ₹${formatAmountDisplay(expense.amount)}`];
@@ -117,7 +118,12 @@ export function buildReply({
       expense,
       question: {
         field: 'amount',
-        chips: [{ label: 'Decide later', value: 'later' }],
+        chips: [
+          ...(usualAmount
+            ? [{ label: `Usual: ₹${formatAmountDisplay(usualAmount)}`, value: usualAmount }]
+            : []),
+          { label: 'Decide later', value: 'later' },
+        ],
       },
       actions: ['later', 'edit', 'discard'],
     };

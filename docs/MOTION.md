@@ -24,7 +24,7 @@ Motion comes from design/motion.css, design/motion-home.css and the scripts at t
 | Section reveal | rv-reveal | The export adds is-visible on scroll but defines no starting offset, so nothing visibly moves. Keep as exported unless the owner approves an offset |
 
 ## React notes
-- Load the home stylesheet scoped so its timings never leak into app pages.
+- Load the home stylesheet scoped so its timings never leak into app pages. Its rise keyframes are named rv-home-rise-fade in code, because keyframe names are global.
 - Play entrance motion once when a page opens, not on every data refresh or keystroke (search results must not re-animate while typing).
 - New messages animate once; keys must be stable so old ones do not replay.
 - Charts drawn with chart.js use the same 1600ms and must respect reduced motion.
