@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
 import { uploadImage } from '../middleware/upload.js';
 import { assertUuid, parseBody } from '../middleware/validate.js';
+import { MAX_NOTE_CHARS } from '../rules/note.js';
 import {
   answerExpense,
   attachExpenseProof,
@@ -25,7 +26,7 @@ const patchSchema = z.object({
     .regex(/^\d{2}:\d{2}$/, 'Time must be HH:MM.')
     .nullable()
     .optional(),
-  note: z.string().max(500).nullable().optional(),
+  note: z.string().max(MAX_NOTE_CHARS).nullable().optional(),
 });
 
 const answerSchema = z.object({
@@ -41,7 +42,7 @@ const resolveSchema = z.object({
       expenseDate: z.string().optional(),
       merchant: z.string().max(120).nullable().optional(),
       categoryId: z.string().uuid().nullable().optional(),
-      note: z.string().max(500).nullable().optional(),
+      note: z.string().max(MAX_NOTE_CHARS).nullable().optional(),
       confirmOldDate: z.boolean().optional(),
       confirmReceipt: z.boolean().optional(),
     })

@@ -239,6 +239,11 @@ for (const width of WIDTHS) {
     await page.getByRole('button', { name: 'Delete my data' }).click();
     await checkResponsive(page, '/app/settings (delete)', width);
 
+    await page.goto('/app/add', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Attach receipt' }).click();
+    await expect(page.getByRole('menuitem').first()).toBeInViewport();
+    await checkResponsive(page, '/app/add (attach menu)', width);
+
     await page.goto('/app', { waitUntil: 'networkidle' });
     await expect(page.getByRole('region', { name: 'Suggested for you' })).toBeVisible();
     await checkResponsive(page, '/app (suggestions)', width);

@@ -12,6 +12,8 @@ Invented merchants only. Label each item expected_status and expected fields; fi
 ## Splits
 Each of the first three sets: 60% dev, 40% held-out, stratified by category of case. Tune v1 to v3 on dev only. Report held-out once per version without reading its errors to tune. Few-shot examples appear in neither set.
 
+Since prompt v2 one item can hold several expenses, so ground truth is a list and the sets include messages with 2 to 5 expenses.
+
 ## Run
 npm run eval -- --set=dev|heldout --prompt=v1 [--limit=n]
 - Runs the real extraction and rules code (no HTTP, throwaway test data for duplicate cases).

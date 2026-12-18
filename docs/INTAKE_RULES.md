@@ -1,7 +1,7 @@
 # Intake rules (pure functions in server/src/rules, one test per row)
 
 ## Input limits
-Note or transcript 1 to 500 characters (optional with an image). Image JPG, PNG or WebP by magic bytes, max 10 MB; client downscales to about 1600 px. SHA-256 of the received bytes.
+Note or transcript 1 to 1000 characters (optional with a file). File JPG, PNG, WebP, HEIC or PDF by magic bytes, max 10 MB; the client downscales photos to about 1600 px and converts other photo types to JPG. SHA-256 of the received bytes.
 
 ## Merchant key
 Lowercase, Unicode NFKD, drop accents and punctuation, remove trailing "pvt", "ltd", "private", "limited", collapse spaces. Empty or missing: null.
@@ -26,6 +26,9 @@ Grounded if the amount equals a number in the note: digits with optional commas,
 | MISSING_DATE | missing, ambiguous or unparseable |
 Never clamp. For CURRENCY_MISMATCH, INVALID_AMOUNT and UNGROUNDED_AMOUNT store amount NULL; raw value stays in extraction.
 Category: match a user category by name, case-insensitive; else null. Never create one. Missing category does not block logging.
+
+## Several expenses in one message or file
+Every rule runs on each expense. All entries of one message are saved in one transaction, or none. Payments on one file share its proof: the first holds the unique hash and the others set dup_override. The same file sent again gives one DUPLICATE_FLAGGED entry.
 
 ## Duplicates and insert (one transaction)
 1. pg_advisory_xact_lock(hashtextextended(user_id, 0)).

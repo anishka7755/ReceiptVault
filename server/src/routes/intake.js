@@ -5,14 +5,17 @@ import { AppError } from '../middleware/errors.js';
 import { intakeRateLimiter } from '../middleware/rateLimit.js';
 import { uploadImage } from '../middleware/upload.js';
 import { parseBody } from '../middleware/validate.js';
+import { MAX_NOTE_CHARS } from '../rules/note.js';
 import { processImageIntake, processTextIntake } from '../services/intakeService.js';
+
+const NOTE_TOO_LONG = `Please keep it under ${MAX_NOTE_CHARS} characters.`;
 
 const textSchema = z.object({
   note: z
     .string({ required_error: 'Please enter an expense note.' })
     .trim()
     .min(1, 'Please enter an expense note.')
-    .max(500, 'Note must be 500 characters or fewer.'),
+    .max(MAX_NOTE_CHARS, NOTE_TOO_LONG),
 });
 
 const voiceSchema = z.object({
@@ -20,7 +23,7 @@ const voiceSchema = z.object({
     .string({ required_error: 'Please provide a voice transcript.' })
     .trim()
     .min(1, 'Please provide a voice transcript.')
-    .max(500, 'Transcript must be 500 characters or fewer.'),
+    .max(MAX_NOTE_CHARS, NOTE_TOO_LONG),
 });
 
 export function createIntakeRouter({ llmClient, storageClient, disableRateLimit = false }) {
@@ -65,9 +68,9 @@ export function createIntakeRouter({ llmClient, storageClient, disableRateLimit 
       let note = null;
       if (req.body?.note !== undefined && req.body?.note !== null) {
         const trimmed = String(req.body.note).trim();
-        if (trimmed.length > 500) {
-          throw new AppError(400, 'VALIDATION', 'Note must be 500 characters or fewer.', {
-            note: 'Note must be 500 characters or fewer.',
+        if (trimmed.length > MAX_NOTE_CHARS) {
+          throw new AppError(400, 'VALIDATION', NOTE_TOO_LONG, {
+            note: NOTE_TOO_LONG,
           });
         }
         note = trimmed.length > 0 ? trimmed : null;

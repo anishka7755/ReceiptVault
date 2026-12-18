@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { parseExtraction } from '../src/llm/schema.js';
 import { createLlmClient } from '../src/llm/llmClient.js';
 import { createFakeProvider, makeFakeExtraction } from '../src/llm/fakeLlm.js';
-import { buildPromptParts, FEW_SHOT_EXAMPLES } from '../src/llm/prompts/v1.js';
+import { buildPromptParts, FEW_SHOT_EXAMPLES } from '../src/llm/prompts/v2.js';
 
-describe('LLM schema and prompt v1', () => {
+/** The model's answer for one expense. */
+const envelope = (changes = {}) => {
+  const { is_receipt_like, ...expense } = makeFakeExtraction(changes);
+  return { expenses: [{ source_text: null, ...expense }], is_receipt_like };
+};
+
+describe('LLM schema and prompt v2', () => {
   it('validates all 6 few-shot examples including negative and null amounts', () => {
     for (const ex of FEW_SHOT_EXAMPLES) {
       const parsed = parseExtraction(ex.output);
@@ -13,29 +19,31 @@ describe('LLM schema and prompt v1', () => {
   });
 
   it('allows zero and negative amounts so intake rules can flag them', () => {
-    expect(parseExtraction(makeFakeExtraction({ amount: 0 })).ok).toBe(true);
-    expect(parseExtraction(makeFakeExtraction({ amount: -120 })).ok).toBe(true);
+    expect(parseExtraction(envelope({ amount: 0 })).ok).toBe(true);
+    expect(parseExtraction(envelope({ amount: -120 })).ok).toBe(true);
   });
 
   it('rejects extra keys, missing keys, invalid payment_method, and bad confidence', () => {
-    expect(parseExtraction({ ...makeFakeExtraction(), extra: 1 }).ok).toBe(false);
-    const missing = makeFakeExtraction();
-    delete missing.merchant;
+    expect(parseExtraction(envelope()).ok).toBe(true);
+    expect(parseExtraction({ expenses: [], is_receipt_like: false }).ok).toBe(true);
+    expect(parseExtraction({ ...envelope(), extra: 1 }).ok).toBe(false);
+    const missing = envelope();
+    delete missing.expenses[0].merchant;
     expect(parseExtraction(missing).ok).toBe(false);
-    expect(parseExtraction(makeFakeExtraction({ payment_method: 'crypto' })).ok).toBe(false);
-    expect(
-      parseExtraction(makeFakeExtraction({ confidence: { amount: 1.5, merchant: 0.5, date: 0.5 } }))
-        .ok,
-    ).toBe(false);
+    expect(parseExtraction(envelope({ payment_method: 'crypto' })).ok).toBe(false);
+    const tooSure = { amount: 1.5, merchant: 0.5, date: 0.5 };
+    expect(parseExtraction(envelope({ confidence: tooSure })).ok).toBe(false);
+    const tooMany = { ...envelope(), expenses: Array(21).fill(envelope().expenses[0]) };
+    expect(parseExtraction(tooMany).ok).toBe(false);
     expect(parseExtraction('not json').ok).toBe(false);
   });
 
-  it('builds prompt v1 with JSON-encoded note and categories', () => {
+  it('builds prompt v2 with JSON-encoded note and categories', () => {
     const parts = buildPromptParts({
       note: 'spent 50 on tea',
       categories: ['Food', 'Transport'],
     });
-    expect(parts.promptVersion).toBe('v1');
+    expect(parts.promptVersion).toBe('v2');
     expect(parts.systemPrompt).toContain('["Food","Transport"]');
     expect(parts.userMessage).toBe('NOTE: "spent 50 on tea"');
     expect(parts.fewShot).toHaveLength(6);
@@ -57,7 +65,7 @@ describe('llmClient retry and fallback behavior', () => {
     expect(res.reason).toBeNull();
     expect(res.meta.provider).toBe('gemini');
     expect(res.meta.model).toBe('gemini-2.0-flash-lite');
-    expect(res.meta.prompt_version).toBe('v1');
+    expect(res.meta.prompt_version).toBe('v2');
     expect(typeof res.meta.latency_ms).toBe('number');
     expect(primary.calls).toBe(1);
     expect(fallback.calls).toBe(0);

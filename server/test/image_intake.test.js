@@ -110,7 +110,7 @@ describe('C06 image extraction with 3 synthetic fixture receipts', () => {
       expect.objectContaining({
         provider: 'fake-gemini',
         model: 'fake-gemini-flash-lite',
-        prompt_version: 'v1',
+        prompt_version: 'v2',
       }),
     );
     expect(typeof dbRow.rows[0].extraction._meta.latency_ms).toBe('number');

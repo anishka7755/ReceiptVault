@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 const field = (s) => s.nullable();
 
-export const Extraction = z.strictObject({
+const ExtractedExpense = z.strictObject({
+  source_text: field(z.string().max(1000)),
   amount: field(z.number().finite()),
   currency: field(z.string().max(8)),
   merchant: field(z.string().max(120)),
@@ -15,6 +16,11 @@ export const Extraction = z.strictObject({
     merchant: field(z.number().min(0).max(1)),
     date: field(z.number().min(0).max(1)),
   }),
+});
+
+/** One message or file can hold several expenses. */
+export const Extraction = z.strictObject({
+  expenses: z.array(ExtractedExpense).max(20),
   is_receipt_like: field(z.boolean()),
 });
 

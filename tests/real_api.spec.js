@@ -107,8 +107,8 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
   await page.getByRole('searchbox').fill('over 1000');
   await expect(page.getByTestId('search-summary')).toHaveText('1 entry · ₹1,200 logged');
   await page.locator('table').getByRole('button', { name: 'Bright Power' }).click();
-  const image = fs.readdirSync(receipts).find((file) => file.endsWith('.png'));
-  await page.getByLabel('Choose receipt image').setInputFiles({
+  const image = 'receipt-clear.png';
+  await page.getByLabel('Choose receipt file').setInputFiles({
     name: image,
     mimeType: 'image/png',
     buffer: fs.readFileSync(new URL(image, receipts)),
@@ -170,6 +170,29 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
   await page.getByRole('button', { name: 'Suggest Chai Point again' }).click();
   await page.getByRole('button', { name: 'Forget Chai Point' }).click();
   await expect(page.getByText(/Chai Point · usually/)).toHaveCount(0);
+
+  // Several expenses in one message share one date question
+  await nav.getByRole('link', { name: /Add expense/ }).click();
+  await say(page, 'chai 20 samosa 30 and auto 80');
+  await expect(page.getByText('I found 3 expenses.')).toBeVisible();
+  await expect(page.getByText('When did you pay for these 3?')).toBeVisible();
+  await page.getByRole('button', { name: 'Yesterday' }).click();
+  await expect(page.getByText(/Done ✓ ₹(20|30|80) at (chai|samosa|auto)/)).toHaveCount(3);
+
+  // A PDF is read, logged and can be opened again
+  await page.getByLabel('Choose receipt file').setInputFiles({
+    name: 'invoice.pdf',
+    mimeType: 'application/pdf',
+    buffer: fs.readFileSync(new URL('invoice.pdf', receipts)),
+  });
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Done ✓ ₹225 at Lake Cafe')).toBeVisible();
+  await nav.getByRole('link', { name: /All expenses/ }).click();
+  await page.getByRole('searchbox').fill('lake cafe');
+  await page.locator('table').getByRole('button', { name: 'Lake Cafe' }).click();
+  await expect(page.getByRole('link', { name: 'Open PDF' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await nav.getByRole('link', { name: /Settings/ }).click();
 
   // Deleting everything closes the account
   await page.getByRole('button', { name: 'Delete my data' }).click();

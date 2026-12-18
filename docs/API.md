@@ -20,7 +20,7 @@ Codes: VALIDATION 400, UNAUTHENTICATED 401, NOT_FOUND 404, CONFLICT 409, FILE_TO
 ## Intake (all return Reply)
 - POST /intake/text {note}
 - POST /intake/voice {transcript}
-- POST /intake/image multipart: image, note?
+- POST /intake/image multipart: image (photo or PDF), note?
 Reply:
 ```json
 {"kind":"logged|question|duplicate|held",
@@ -32,11 +32,13 @@ Reply:
  "actions":["undo","keep_both","discard","edit","later"]}
 ```
 question only for kind question; duplicateOf only for duplicate.
+Several expenses: {"kind":"multi","message","replies":[Reply],"sharedQuestion":null|{field:"date",message,chips,expenseIds}}. Answer a shared question with POST /expenses/:id/answer for each id.
+Any intake reply may have "notice": the expense was recorded but its file could not be stored.
 
 ## Expenses
 - Expense: {id, amount, currency, merchant, category, categorySource, note, expenseDate, expenseTime, loggedAt, source, hasProof, status, reviewReason, reviewReasons, duplicateOf, updatedAt}
 - GET /expenses?q&from&to&categoryId(uuid|none)&status=all|LOGGED|NEEDS_REVIEW|DUPLICATE_FLAGGED&proof=yes|no&min&max&sort=date|amount|logged&order=asc|desc&page=1&pageSize=20 (max 100) -> {items,total,page,pageSize,loggedTotal,interpreted:[{kind,label,text}],closeMatches}; status defaults to all; q rules in SEARCH.md; newest first lists entries with no date first; closeMatches is a list of Expense (max 5), filled only when total is 0
-- GET /expenses/:id/proof -> image bytes (owner only, Cache-Control private)
+- GET /expenses/:id/proof -> image or PDF bytes (owner only, Cache-Control private)
 - POST /expenses/:id/proof multipart image -> {expense}; only if hasProof false; no model call; 409 with duplicateOf if the hash already exists
 - GET /expenses/review -> {items,count}; each item is an Expense plus earlier (the Expense it repeats, or null) and suggestedAmount ({value, from:"usual"|"read"} or null)
 - GET /expenses/:id -> {expense, events, duplicateOf}

@@ -49,6 +49,12 @@ The owner approved the defaults and added UX, design and feature requests. 00_SP
 - L1. May launch: no portfolio or demo-project wording in the product; launch gate in LAUNCH.md. Replaces "not a launch product".
 - L2. Proof images are private and streamed through the API. CSV has has_receipt, not a proof URL.
 
+- A1. One message, voice note or file can hold several expenses (max 20). Each becomes its own entry; a receipt is still one entry with its total. A date missing from several is asked once. Prompt v2 (AI_CONTRACT.md).
+- A2. Receipts can be a photo (JPG, PNG, WebP, HEIC; other photo types are converted in the browser) or a PDF, from the camera, the gallery or a file.
+- A3. Voice keeps listening through pauses until Stop. Notes and transcripts may be up to 1000 characters.
+- A4. Backup Gemini models (GEMINI_BACKUP_MODELS) when the main one is overloaded or slow, for files too.
+- A5. If the file cannot be stored but can be read, the expense is recorded without proof and the reply says so.
+
 - D5. Only the public home page shows small "Made with ❤️ by Anishka" in its footer: bottom right from 640px, centred on phone widths, positioned so ReceiptVault does not move. No other page or state shows it.
 - D6. The home page mobile menu opens from the side (left drawer), never from the top.
 

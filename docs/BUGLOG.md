@@ -12,3 +12,8 @@
 | 2026-12-18 | C04 | Completing a held entry by PATCH skipped the duplicate check | editExpense never called it | Check when an edit completes a held entry |
 | 2026-12-18 | C04 | Keep both left an entry in Review after the missing amount was filled in | It kept the old reasons | Only an unconfirmed "not a receipt" stays |
 | 2026-12-18 | C06 | "Not a receipt" entries could never be logged, and "Decide later" showed twice | The form never sent the confirmation; the chip and a button both showed | Send confirmReceipt on save; hide the chip |
+| 2026-12-18 | C05 | Receipt upload failed with the real services | CLOUDINARY_API_SECRET in .env holds the API key (401), and one storage failure stopped the whole upload | Owner sets the real secret; the expense is now recorded anyway, with a notice |
+| 2026-12-18 | C03 | Receipts could not be read and text took 40 seconds | The chosen Gemini model was overloaded (503) or timed out; files had no backup model; the status was misread as a network error | Backup models, a shorter first try, status read from the SDK message |
+| 2026-12-18 | C03 | Only one expense was recorded per message | Prompt v1 and its schema allowed one | Prompt v2 returns a list |
+| 2026-12-18 | C06 | Voice stopped after a pause | Speech recognition ran once, without continuous mode or restart | Restart until Stop, keep the words, explain errors |
+| 2026-12-18 | C06 | The "synthetic receipts" in the tests were blank 64px images | Placeholder files | scripts/make-receipts.mjs renders real ones, including a PDF |

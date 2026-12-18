@@ -123,7 +123,7 @@ export default function EditExpenseModal({ expense, categories, today, onClose, 
           <input {...bind('expenseDate')} type="date" className={FIELD} />
         </Field>
         <Field id="edit-note" label="Note">
-          <input {...bind('note')} type="text" maxLength={500} className={FIELD} />
+          <input {...bind('note')} type="text" maxLength={1000} className={FIELD} />
         </Field>
         <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-xs">
           <button

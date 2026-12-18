@@ -17,7 +17,7 @@ Tick the box only when the exit test passes. One chunk may take more than one se
 | [x] | C11 | | Public home page |
 | [ ] | C12 | | Deploy and free-tier hardening |
 | [ ] | C13 | CORE | Synthetic data and eval harness |
-| [ ] | C14 | CORE | Prompt iterations v1-v3 |
+| [ ] | C14 | CORE | Prompt iterations v1-v3 (v2 is live since 2026-12-18; the next iteration is v3) |
 | [ ] | C15 | | README, demo and mock defense |
 
 Every chunk with UI also passes: DESIGN.md matching check, MOTION.md check and npm run test:responsive.

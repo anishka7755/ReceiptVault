@@ -1,17 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import AttachMenu from '../components/AttachMenu.jsx';
 import EditExpenseModal from '../components/EditExpenseModal.jsx';
+import SharedDateQuestion from '../components/SharedDateQuestion.jsx';
 import { ApiError, apiFetch, mapClientError } from '../lib/api.js';
-import {
-  downscaleReceiptImage,
-  formatFileSize,
-  validateReceiptFile,
-} from '../lib/imageDownscale.js';
+import { formatFileSize, isPdf, prepareReceiptFile, validateReceiptFile } from '../lib/receiptFile.js';
 import { reasonLabel } from '../lib/reviewReasons.js';
+import { useSpeech } from '../lib/useSpeech.js';
 
-function getSpeechRecognitionCtor() {
-  if (typeof window === 'undefined') return null;
-  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const MAX_NOTE_CHARS = 1000;
+
+/** Turns one server reply into chat messages. Several expenses become one message each. */
+function toMessages(reply) {
+  const notice = reply.notice ? [{ type: 'notice', text: reply.notice }] : [];
+  if (reply.kind !== 'multi') return [{ type: 'reply', reply, resolvedState: null }, ...notice];
+
+  const shared = reply.sharedQuestion;
+  const isShared = (r) => Boolean(shared?.expenseIds.includes(r.expense.id));
+  const messages = [{ type: 'info', text: reply.message }];
+  for (const r of reply.replies) {
+    if (!isShared(r)) messages.push({ type: 'reply', reply: r, resolvedState: null });
+  }
+  if (shared) {
+    const expenses = reply.replies.filter(isShared).map((r) => r.expense);
+    messages.push({ type: 'shared-date', question: shared, expenses, resolvedState: null });
+  }
+  return [...messages, ...notice];
 }
 
 function formatShortDate(isoDate) {
@@ -112,7 +126,9 @@ export default function AddExpensePage() {
       if (state.quickAddNote) {
         initial.push({ id: 'user-quick-1', type: 'user-text', text: state.quickAddNote });
       }
-      initial.push({ id: 'reply-quick-2', type: 'reply', reply: state.quickAddReply });
+      toMessages(state.quickAddReply).forEach((message, i) => {
+        initial.push({ ...message, id: `quick-${i}` });
+      });
       return initial;
     }
     return [];
@@ -130,21 +146,29 @@ export default function AddExpensePage() {
   const [isPending, setIsPending] = useState(false);
   const [pendingLabel, setPendingLabel] = useState('Saving');
   const [composerError, setComposerError] = useState('');
-  const [isListening, setIsListening] = useState(false);
-  const [voiceHint, setVoiceHint] = useState('');
   const [categories, setCategories] = useState([]);
   const [editingItem, setEditingItem] = useState(null);
   const [viewingEarlier, setViewingEarlier] = useState(null);
   const [questionInputs, setQuestionInputs] = useState({});
   const [busyActionId, setBusyActionId] = useState(null);
 
-  const fileInputRef = useRef(null);
-  const recognitionRef = useRef(null);
+  const inputRef = useRef(null);
   const usedVoiceRef = useRef(false);
   const msgCounterRef = useRef(0);
   const streamEndRef = useRef(null);
 
-  const speechSupported = Boolean(getSpeechRecognitionCtor());
+  const speech = useSpeech((spoken) => {
+    usedVoiceRef.current = true;
+    setInputText(spoken.slice(0, MAX_NOTE_CHARS));
+  });
+
+  // The box grows with long messages instead of hiding them
+  useEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight + 2, 180)}px`;
+  }, [inputText]);
 
   useEffect(() => {
     let cancelled = false;
@@ -166,12 +190,6 @@ export default function AddExpensePage() {
     };
   }, [previewUrl]);
 
-  useEffect(() => {
-    return () => {
-      recognitionRef.current?.stop?.();
-    };
-  }, []);
-
   function nextId(prefix) {
     msgCounterRef.current += 1;
     return `${prefix}-${msgCounterRef.current}`;
@@ -183,6 +201,8 @@ export default function AddExpensePage() {
       streamEndRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     }, 50);
   }
+
+  const appendReply = (reply) => toMessages(reply).forEach(appendMessage);
 
   function updateMessageState(id, patch) {
     setMessages((prev) =>
@@ -198,16 +218,14 @@ export default function AddExpensePage() {
       return;
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    const url = URL.createObjectURL(file);
     setAttachedFile(file);
-    setPreviewUrl(url);
+    setPreviewUrl(isPdf(file) ? null : URL.createObjectURL(file));
   }
 
   function handleRemoveFile() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setAttachedFile(null);
     setPreviewUrl(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function handleDragOver(e) {
@@ -230,52 +248,18 @@ export default function AddExpensePage() {
   }
 
   function handleSpeak() {
-    const SpeechRec = getSpeechRecognitionCtor();
-    if (!SpeechRec) return;
-
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsListening(false);
+    if (speech.listening) {
+      speech.stop();
       return;
     }
-
-    setVoiceHint('');
     setComposerError('');
-    const recognition = new SpeechRec();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = (event) => {
-      const transcript = event?.results?.[0]?.[0]?.transcript?.trim() || '';
-      if (transcript) {
-        setInputText((prev) => (prev ? `${prev} ${transcript}` : transcript));
-        usedVoiceRef.current = true;
-      }
-      setIsListening(false);
-    };
-
-    recognition.onerror = (event) => {
-      setIsListening(false);
-      if (event?.error === 'not-allowed') {
-        setVoiceHint('Microphone access was denied. You can still type your expense.');
-      } else if (event?.error !== 'aborted') {
-        setVoiceHint('Could not hear speech. Please try again or type.');
-      }
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognitionRef.current = recognition;
-    setIsListening(true);
-    recognition.start();
+    speech.start(inputText);
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     if (isPending) return;
+    speech.stop();
 
     const trimmed = inputText.trim();
     if (!trimmed && !attachedFile) {
@@ -307,7 +291,6 @@ export default function AddExpensePage() {
     usedVoiceRef.current = false;
     setAttachedFile(null);
     setPreviewUrl(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
 
     setPendingLabel(fileToSend ? 'Reading' : 'Saving');
     setIsPending(true);
@@ -315,7 +298,7 @@ export default function AddExpensePage() {
     try {
       let reply;
       if (fileToSend) {
-        const { file: processed } = await downscaleReceiptImage(fileToSend);
+        const processed = await prepareReceiptFile(fileToSend);
         const formData = new FormData();
         formData.append('image', processed, processed.name);
         if (noteToSend) formData.append('note', noteToSend);
@@ -335,17 +318,16 @@ export default function AddExpensePage() {
         });
       }
 
-      appendMessage({
-        type: 'reply',
-        reply,
-        resolvedState: null,
-      });
+      appendReply(reply);
     } catch (err) {
       appendMessage({
         type: 'error',
         message: mapClientError(err),
         isAuthError: err instanceof ApiError && err.status === 401,
       });
+      // Put everything back, so trying again is one tap
+      setInputText(noteToSend);
+      if (fileToSend) handleSelectFile(fileToSend);
     } finally {
       setIsPending(false);
     }
@@ -378,6 +360,28 @@ export default function AddExpensePage() {
         resolvedState: null,
       });
     } catch (err) {
+      setComposerError(mapClientError(err));
+    } finally {
+      setBusyActionId(null);
+    }
+  }
+
+  async function handleSharedDate(msg, date) {
+    setBusyActionId(msg.id);
+    const waiting = [...msg.expenses];
+    try {
+      while (waiting.length > 0) {
+        const reply = await apiFetch(`/expenses/${waiting[0].id}/answer`, {
+          method: 'POST',
+          body: JSON.stringify({ field: 'date', value: date }),
+        });
+        waiting.shift();
+        appendReply(reply);
+      }
+      updateMessageState(msg.id, { resolvedState: 'answered' });
+    } catch (err) {
+      // Those already answered are done, so only the rest stay in the question
+      updateMessageState(msg.id, { expenses: waiting });
       setComposerError(mapClientError(err));
     } finally {
       setBusyActionId(null);
@@ -467,7 +471,7 @@ export default function AddExpensePage() {
                 Ready when you are
               </p>
               <p className="font-body text-body-md text-on-surface-variant max-w-md">
-                Type a quick note like &ldquo;paid 180 at Blue Kettle Cafe yesterday&rdquo;, speak, or drop a receipt photo here.
+                Type or say one or more expenses, like &ldquo;chai 20, samosa 30 and auto 80 today&rdquo;, or add a receipt photo or PDF.
               </p>
             </div>
           )}
@@ -501,7 +505,7 @@ export default function AddExpensePage() {
                         {msg.fileName}
                       </span>
                       <span className="font-body text-body-md text-on-sidebar-muted">
-                        Image preview · {formatFileSize(msg.fileSize)}
+                        {/\.pdf$/i.test(msg.fileName) ? 'PDF' : 'Photo'} · {formatFileSize(msg.fileSize)}
                       </span>
                     </div>
                   </div>
@@ -511,6 +515,43 @@ export default function AddExpensePage() {
                     </p>
                   )}
                 </div>
+              );
+            }
+
+            if (msg.type === 'info') {
+              return (
+                <p
+                  key={msg.id}
+                  className="rv-msg self-start font-title text-title-sm text-on-surface"
+                >
+                  {msg.text}
+                </p>
+              );
+            }
+
+            if (msg.type === 'notice') {
+              return (
+                <p
+                  key={msg.id}
+                  role="alert"
+                  className="rv-msg self-start max-w-md bg-review-badge text-on-review-badge rounded-xl p-gutter-md font-body text-body-md"
+                >
+                  {msg.text}
+                </p>
+              );
+            }
+
+            if (msg.type === 'shared-date') {
+              return (
+                <SharedDateQuestion
+                  key={msg.id}
+                  question={msg.question}
+                  expenses={msg.expenses}
+                  resolvedState={msg.resolvedState}
+                  busy={busyActionId === msg.id}
+                  onAnswer={(date) => handleSharedDate(msg, date)}
+                  onLater={() => updateMessageState(msg.id, { resolvedState: 'later' })}
+                />
               );
             }
 
@@ -769,6 +810,7 @@ export default function AddExpensePage() {
                   <img
                     src={previewUrl}
                     alt="Receipt preview"
+                    onError={() => setPreviewUrl(null)}
                     className="w-12 h-12 rounded-lg object-cover shrink-0 border border-outline-variant"
                   />
                 ) : (
@@ -808,57 +850,44 @@ export default function AddExpensePage() {
           </label>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
-            <input
+            <textarea
               id="expense-chat-input"
-              type="text"
+              ref={inputRef}
+              rows={1}
+              maxLength={MAX_NOTE_CHARS}
+              enterKeyHint="send"
               value={inputText}
               onChange={(e) => {
+                // Typing takes over from the microphone
+                if (speech.listening) speech.stop();
                 setInputText(e.target.value);
                 if (!e.target.value) usedVoiceRef.current = false;
               }}
-              placeholder="Type amount, place, or note..."
-              className="flex-1 rounded-full border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-base text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary min-h-[44px]"
-            />
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleSelectFile(file);
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) handleSubmit(e);
               }}
-              className="hidden"
-              aria-label="Choose receipt image"
+              placeholder="Type amount, place, or note..."
+              className="flex-1 resize-none rounded-[22px] border border-outline bg-surface px-gutter-md py-[9px] font-body text-base text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary min-h-[44px]"
             />
 
             <div className="flex flex-wrap items-center gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-sm font-label text-label-lg min-h-[44px] hover:bg-surface-container"
-              >
-                <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                  attach_file
-                </span>
-                <span>Attach receipt</span>
-              </button>
+              <AttachMenu onFile={handleSelectFile} />
 
-              {speechSupported && (
+              {speech.supported && (
                 <button
                   type="button"
                   onClick={handleSpeak}
-                  aria-pressed={isListening}
+                  aria-pressed={speech.listening}
                   className={`inline-flex items-center justify-center gap-gutter-xs rounded-full border px-gutter-md py-gutter-sm font-label text-label-lg min-h-[44px] ${
-                    isListening
+                    speech.listening
                       ? 'bg-sidebar text-on-sidebar border-sidebar'
                       : 'bg-surface-container-lowest text-on-card border-outline hover:bg-surface-container'
                   }`}
                 >
                   <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                    {isListening ? 'mic_off' : 'mic'}
+                    {speech.listening ? 'stop_circle' : 'mic'}
                   </span>
-                  <span>{isListening ? 'Listening...' : 'Speak'}</span>
+                  <span>{speech.listening ? 'Stop' : 'Speak'}</span>
                 </button>
               )}
 
@@ -875,7 +904,7 @@ export default function AddExpensePage() {
             </div>
           </div>
 
-          {!speechSupported && (
+          {!speech.supported && (
             <p
               data-testid="voice-unsupported-hint"
               className="font-body text-body-md text-on-surface-variant"
@@ -883,8 +912,12 @@ export default function AddExpensePage() {
               Voice input isn&apos;t supported in this browser.
             </p>
           )}
-          {speechSupported && voiceHint && (
-            <p className="font-body text-body-md text-on-surface-variant">{voiceHint}</p>
+          {speech.supported && (speech.listening || speech.hint) && (
+            <p role="status" className="font-body text-body-md text-on-surface-variant">
+              {speech.listening
+                ? 'Listening. Say one or more expenses, then press Stop and check the text.'
+                : speech.hint}
+            </p>
           )}
         </form>
       </section>

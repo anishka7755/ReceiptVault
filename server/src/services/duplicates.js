@@ -57,14 +57,14 @@ const INSERT_EXPENSE_SQL = `
     merchant, merchant_key, note, expense_date, expense_time,
     logged_at, source, has_proof, proof_url, proof_public_id,
     image_sha256, status, review_reason, review_reasons, duplicate_of,
-    raw_input, extraction, prompt_version
+    raw_input, extraction, prompt_version, dup_override
   )
   VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
     $11, $12, $13, $14, $15,
     $16, $17, $18, $19, $20,
-    $21, $22, $23
+    $21, $22, $23, $24
   )
   RETURNING id
 `;
@@ -94,6 +94,7 @@ export async function insertExpenseWithSavepoint(client, entry) {
     rawInput,
     extractionJson,
     promptVersion,
+    dupOverride = false,
   } = entry;
 
   const baseParams = [
@@ -120,6 +121,7 @@ export async function insertExpenseWithSavepoint(client, entry) {
     rawInput,
     extractionJson,
     promptVersion,
+    dupOverride,
   ];
 
   await client.query('SAVEPOINT before_expense_insert');

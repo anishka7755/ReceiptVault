@@ -13,6 +13,19 @@ export function makeFakeExtraction(overrides = {}) {
   };
 }
 
+/** Tests may return one plain expense. The real model always returns a list. */
+function toEnvelope(output) {
+  let parsed;
+  try {
+    parsed = JSON.parse(output);
+  } catch {
+    return output;
+  }
+  if (!parsed || typeof parsed !== 'object' || 'expenses' in parsed) return output;
+  const { is_receipt_like = null, ...expense } = parsed;
+  return JSON.stringify({ expenses: [{ source_text: null, ...expense }], is_receipt_like });
+}
+
 export function createFakeProvider({
   name = 'fake-gemini',
   model = 'fake-model',
@@ -30,9 +43,9 @@ export function createFakeProvider({
     async extract(args) {
       calls += 1;
       if (handler) {
-        return handler(args, calls);
+        return toEnvelope(await handler(args, calls));
       }
-      return JSON.stringify(makeFakeExtraction());
+      return toEnvelope(JSON.stringify(makeFakeExtraction()));
     },
   };
 }

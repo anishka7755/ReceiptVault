@@ -78,7 +78,7 @@ describe('C04 text/voice intake, replies, answer, resolve, edit, delete, isolati
     const tooLong = await request(app)
       .post('/api/intake/text')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ note: 'a'.repeat(501) });
+      .send({ note: 'a'.repeat(1001) });
     expect(tooLong.status).toBe(400);
     expect(tooLong.body.error.code).toBe('VALIDATION');
   });

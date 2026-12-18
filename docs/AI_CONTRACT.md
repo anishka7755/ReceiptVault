@@ -1,6 +1,15 @@
-# AI contract, prompt v1
+# AI contract, prompt v2
 
-One module: server/src/llm/llmClient.js. Temperature 0, JSON output, LLM_TIMEOUT_MS, one retry on timeout, 5xx or network error. No retry on 429 or invalid output: try the fallback once (text only). Images never go to the text fallback. All providers fail: AI_UNAVAILABLE. Output fails the schema: INVALID_OUTPUT. Store provider, model, prompt_version and latency inside extraction. The model gets no tools and no database access.
+One module: server/src/llm/llmClient.js. Temperature 0, JSON output, LLM_TIMEOUT_MS. The model gets no tools and no database access.
+
+Order: GEMINI_MODEL, then GEMINI_BACKUP_MODELS, then the text-only fallback (never for files). With backups, the main model gets one try of at most 10 seconds; after a timeout, 5xx or network error it is tried last for 5 minutes. Without backups it gets one retry on those errors. No retry on 429 or invalid output: move on to the next. All fail: AI_UNAVAILABLE, or INVALID_OUTPUT if any answer failed the schema. Store provider, model, prompt_version and latency inside extraction.
+
+## Current answer (v2, server/src/llm/prompts/v2.js and schema.js)
+`{"expenses": [item, ...], "is_receipt_like": true|false|null}`, 0 to 20 items. An item has the v1 fields below without is_receipt_like, plus source_text: the words of the note about that item. The server uses source_text as the entry's note only if those words are really in the message; the whole message stays in extraction._meta.full_note. Rules run on every item separately. No items: one entry with nothing found.
+A file is a photo or a PDF. One receipt is one item (the grand total); several items only for separate payments or bills.
+
+## v1 (recorded, no longer used)
+The sections below are the original v1 contract.
 
 ## Zod schema
 ```js
@@ -57,4 +66,4 @@ Examples use CATEGORIES ["Food","Transport","Bills"]. Confidence is shortened as
 All six have is_receipt_like null. Example 3 and 5 amounts are null by design; "null" in C means all three are null.
 
 ## Provider notes
-Check the current SDK documentation for structured JSON output before coding. If a provider's JSON mode differs from the Zod schema, Zod remains the gate. Prompt changes create v2, v3 as new files; never edit a recorded version.
+Check the current SDK documentation for structured JSON output before coding. If a provider's JSON mode differs from the Zod schema, Zod remains the gate. Prompt changes create a new version file; never edit a recorded version.

@@ -174,3 +174,24 @@ export function buildReply({
     actions: ['edit', 'discard'],
   };
 }
+
+/**
+ * Several expenses from one message. Entries that only miss a date share one question, so
+ * the user answers it once.
+ */
+export function buildMultiReply(replies) {
+  const undated = replies.filter((r) => r.kind === 'question' && r.question.field === 'date');
+  return {
+    kind: 'multi',
+    message: `I found ${replies.length} expenses.`,
+    replies,
+    sharedQuestion:
+      undated.length > 1
+        ? {
+            ...undated[0].question,
+            message: `When did you pay for these ${undated.length}?`,
+            expenseIds: undated.map((r) => r.expense.id),
+          }
+        : null,
+  };
+}

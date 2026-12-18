@@ -13,7 +13,8 @@ export function hasCurrencyMismatch({
 
   if (extractionCurrency && typeof extractionCurrency === 'string') {
     const extracted = extractionCurrency.trim().toUpperCase();
-    if (extracted && extracted !== target) {
+    const isRupee = target === 'INR' && /^(₹|RS\.?|RUPEES?)$/.test(extracted);
+    if (extracted && extracted !== target && !isRupee) {
       return true;
     }
   }

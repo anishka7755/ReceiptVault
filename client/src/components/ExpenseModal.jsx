@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch, mapClientError } from '../lib/api.js';
 import { formatFullDate, formatINR, formatMoment } from '../lib/format.js';
-import { downscaleReceiptImage, validateReceiptFile } from '../lib/imageDownscale.js';
+import { RECEIPT_ACCEPT, prepareReceiptFile, validateReceiptFile } from '../lib/receiptFile.js';
 import Modal, { FormError } from './Modal.jsx';
 
 const ZOOM = { min: 75, max: 150, step: 25 };
@@ -9,7 +9,7 @@ const PILL =
   'inline-flex items-center justify-center rounded-full border border-outline px-gutter-md py-gutter-xs font-label hover:bg-surface-container disabled:opacity-60 min-h-[44px] lg:min-h-0';
 
 function useProofImage(expense) {
-  const [state, setState] = useState({ url: '', failed: false });
+  const [state, setState] = useState({ url: '', isPdf: false, failed: false });
   const [attempt, setAttempt] = useState(0);
 
   // Proof is private, so it is fetched with the access token instead of a plain image link.
@@ -22,7 +22,7 @@ function useProofImage(expense) {
       .then((blob) => {
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
-        setState({ url: objectUrl, failed: false });
+        setState({ url: objectUrl, isPdf: blob.type === 'application/pdf', failed: false });
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ url: '', failed: true });
@@ -53,6 +53,26 @@ function ProofViewer({ expense, name }) {
         <button type="button" onClick={image.retry} className={`${PILL} text-label-lg`}>
           Try again
         </button>
+      </>
+    );
+  }
+  if (image.url && image.isPdf) {
+    return (
+      <>
+        {/* Phones cannot show a PDF inside a page, so there the link opens it */}
+        <iframe
+          src={image.url}
+          title={`Receipt for ${name}`}
+          className="hidden lg:block w-full h-[45dvh] rounded-lg border border-outline-variant"
+        />
+        <a
+          href={image.url}
+          target="_blank"
+          rel="noreferrer"
+          className={`${PILL} text-label-lg`}
+        >
+          Open PDF
+        </a>
       </>
     );
   }
@@ -117,7 +137,7 @@ function AttachReceipt({ expense, onAttached }) {
 
     setPending(true);
     try {
-      const { file: processed } = await downscaleReceiptImage(file);
+      const processed = await prepareReceiptFile(file);
       const body = new FormData();
       body.append('image', processed, processed.name);
       const res = await apiFetch(`/expenses/${expense.id}/proof`, { method: 'POST', body });
@@ -137,8 +157,8 @@ function AttachReceipt({ expense, onAttached }) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
-        aria-label="Choose receipt image"
+        accept={RECEIPT_ACCEPT}
+        aria-label="Choose receipt file"
         onChange={handleFile}
         className="hidden"
       />
