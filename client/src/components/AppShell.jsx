@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.jsx';
 
 const NAV_ITEMS = [
@@ -45,13 +46,31 @@ const NAV_ITEMS = [
 
 export default function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [navStats, setNavStats] = useState({ reviewCount: 0, proofPercent: 0 });
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const sidebarRef = useRef(null);
   const toggleRef = useRef(null);
 
-  const reviewCount = 0;
+  const { reviewCount, proofPercent } = navStats;
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/analytics/summary?period=this_month')
+      .then((data) => {
+        if (!cancelled && data) {
+          setNavStats({
+            reviewCount: Number(data.reviewCount || 0),
+            proofPercent: Number(data.proofPercent || 0),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [location.pathname]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -189,10 +208,12 @@ export default function AppShell() {
           <div className="flex flex-col gap-gutter-sm">
             <div className="rounded-xl bg-secondary-dark text-on-secondary-dark p-gutter-md flex flex-col gap-gutter-xs">
               <span className="font-label text-label-lg text-lime-accent truncate">
-                {user?.displayName || user?.email || 'Account'}
+                {proofPercent}% receipt coverage
               </span>
               <p className="font-body text-body-md text-on-sidebar-muted text-pretty">
-                All expenses &amp; proof saved privately.
+                {reviewCount > 0
+                  ? `${reviewCount} ${reviewCount === 1 ? 'entry needs' : 'entries need'} your attention in Review.`
+                  : `Signed in as ${user?.displayName || user?.email || 'Account'}.`}
               </p>
             </div>
             <button

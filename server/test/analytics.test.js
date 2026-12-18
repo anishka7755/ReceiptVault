@@ -1,0 +1,224 @@
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { runMigrations } from '../src/db/migrate.js';
+import { closePool, getPool } from '../src/db/pool.js';
+
+describe('C07 analytics endpoints', () => {
+  const app = createApp();
+  const suffix = Date.now();
+  const emailA = `c07-ana-a-${suffix}@example.in`;
+  const emailB = `c07-ana-b-${suffix}@example.in`;
+  const password = 'strong-password-123';
+
+  let tokenA = '';
+  let tokenB = '';
+  let userAId = '';
+  let userBId = '';
+  let foodId = '';
+  let shoppingId = '';
+
+  beforeAll(async () => {
+    const pool = getPool();
+    await runMigrations(pool);
+
+    const regA = await request(app).post('/api/auth/register').send({
+      email: emailA,
+      password,
+      displayName: 'Analytics A',
+    });
+    tokenA = regA.body.accessToken;
+    userAId = regA.body.user.id;
+
+    const regB = await request(app).post('/api/auth/register').send({
+      email: emailB,
+      password,
+      displayName: 'Analytics B',
+    });
+    tokenB = regB.body.accessToken;
+    userBId = regB.body.user.id;
+
+    const catsRes = await request(app)
+      .get('/api/categories')
+      .set('Authorization', `Bearer ${tokenA}`);
+    const cats = catsRes.body.categories;
+    foodId = cats.find((c) => c.name === 'Food').id;
+    shoppingId = cats.find((c) => c.name === 'Shopping').id;
+
+    // Set budgets for 2026-11: Food 1000.00, Shopping 500.00 (total 1500.00)
+    await request(app)
+      .put('/api/budgets')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ categoryId: foodId, month: '2026-11', limit: '1000.00' });
+    await request(app)
+      .put('/api/budgets')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ categoryId: shoppingId, month: '2026-11', limit: '500.00' });
+
+    // Insert fixture expenses for User A in 2026-11 (plus 1 in 2026-09) and User B
+    // 2026-11-02 is Monday, 2026-11-06 is Friday, 2026-11-07 is Saturday
+    await pool.query(
+      `INSERT INTO expenses (
+        user_id, category_id, amount, merchant, expense_date, expense_time, source, has_proof, proof_url, status
+      ) VALUES
+        ($1, $2, 400.00, 'Tiffin House', '2026-11-02', '09:15:00', 'text', true, 'https://example.invalid/p1', 'LOGGED'),
+        ($1, $3, 700.00, 'City Mart', '2026-11-06', '14:30:00', 'text', false, null, 'LOGGED'),
+        ($1, null, 250.00, 'Corner Stall', '2026-11-07', '19:45:00', 'text', true, 'https://example.invalid/p2', 'LOGGED'),
+        ($1, $2, 150.00, 'Late Chai', '2026-11-07', null, 'text', false, null, 'LOGGED'),
+        ($1, $2, 999.00, 'Pending Cafe', '2026-11-08', '10:00:00', 'text', false, null, 'NEEDS_REVIEW'),
+        ($1, $2, 888.00, 'Dup Cafe', '2026-11-08', '10:00:00', 'text', false, null, 'DUPLICATE_FLAGGED'),
+        ($1, $2, 300.00, 'Old Sept Meal', '2026-09-15', '22:15:00', 'text', false, null, 'LOGGED'),
+        ($4, null, 5000.00, 'Other User Spend', '2026-11-05', '12:00:00', 'text', true, 'https://example.invalid/p3', 'LOGGED')`,
+      [userAId, foodId, shoppingId, userBId],
+    );
+  });
+
+  afterAll(async () => {
+    await getPool().query(`DELETE FROM users WHERE email LIKE 'c07-ana-%'`);
+    await closePool();
+  });
+
+  it('requires authentication on all analytics routes', async () => {
+    const r1 = await request(app).get('/api/analytics/summary');
+    const r2 = await request(app).get('/api/analytics/trends');
+    const r3 = await request(app).get('/api/analytics/patterns');
+    expect(r1.status).toBe(401);
+    expect(r2.status).toBe(401);
+    expect(r3.status).toBe(401);
+  });
+
+  it('returns zeroed summary for an empty month including Uncategorized', async () => {
+    const res = await request(app)
+      .get('/api/analytics/summary?period=this_month&month=2025-01')
+      .set('Authorization', `Bearer ${tokenA}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.spent).toBe('0.00');
+    expect(res.body.budgetTotal).toBe('0.00');
+    expect(res.body.budgetRemaining).toBe('0.00');
+    expect(res.body.proofPercent).toBe(0);
+    expect(res.body.entryCount).toBe(0);
+    expect(res.body.reviewCount).toBe(2);
+
+    const uncat = res.body.categories.find((c) => c.name === 'Uncategorized');
+    expect(uncat).toEqual({
+      id: null,
+      name: 'Uncategorized',
+      color: null,
+      spent: '0.00',
+      limit: null,
+    });
+  });
+
+  it('computes accurate summary, budgetRemaining, Uncategorized, and period switching', async () => {
+    const monthRes = await request(app)
+      .get('/api/analytics/summary?period=this_month&month=2026-11')
+      .set('Authorization', `Bearer ${tokenA}`);
+
+    expect(monthRes.status).toBe(200);
+    // 400 + 700 + 250 + 150 = 1500.00 (excludes NEEDS_REVIEW, DUPLICATE_FLAGGED, Sept, User B)
+    expect(monthRes.body.spent).toBe('1500.00');
+    expect(monthRes.body.entryCount).toBe(4);
+    expect(monthRes.body.proofPercent).toBe(50);
+    expect(monthRes.body.reviewCount).toBe(2);
+    // Budgeted categories: Food (550 / 1000) + Shopping (700 / 500) = 1250 spent vs 1500 limit -> 250.00 remaining
+    expect(monthRes.body.budgetTotal).toBe('1500.00');
+    expect(monthRes.body.budgetRemaining).toBe('250.00');
+
+    const food = monthRes.body.categories.find((c) => c.name === 'Food');
+    const shopping = monthRes.body.categories.find((c) => c.name === 'Shopping');
+    const uncat = monthRes.body.categories.find((c) => c.name === 'Uncategorized');
+    expect(food.spent).toBe('550.00');
+    expect(food.limit).toBe('1000.00');
+    expect(shopping.spent).toBe('700.00');
+    expect(shopping.limit).toBe('500.00');
+    expect(uncat.spent).toBe('250.00');
+    expect(uncat.limit).toBeNull();
+
+    // Recent entries: 3 latest LOGGED
+    expect(monthRes.body.recentEntries).toHaveLength(3);
+    expect(monthRes.body.recentEntries[0].expenseDate).toBe('2026-11-07');
+
+    // period=all includes Sept 300.00 -> 1800.00, 5 entries, 40% proof, but budgetTotal/Remaining stay for 2026-11
+    const allRes = await request(app)
+      .get('/api/analytics/summary?period=all&month=2026-11')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(allRes.status).toBe(200);
+    expect(allRes.body.spent).toBe('1800.00');
+    expect(allRes.body.entryCount).toBe(5);
+    expect(allRes.body.proofPercent).toBe(40);
+    expect(allRes.body.budgetRemaining).toBe('250.00');
+    // User B isolation: only sees their own 5000.00 expense
+    const userBRes = await request(app)
+      .get('/api/analytics/summary?period=this_month&month=2026-11')
+      .set('Authorization', `Bearer ${tokenB}`);
+    expect(userBRes.status).toBe(200);
+    expect(userBRes.body.spent).toBe('5000.00');
+    expect(userBRes.body.entryCount).toBe(1);
+    expect(userBRes.body.reviewCount).toBe(0);
+  });
+
+  it('returns zero-filled daily and 6-month trends', async () => {
+    const res = await request(app)
+      .get('/api/analytics/trends?month=2026-11')
+      .set('Authorization', `Bearer ${tokenA}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.month).toBe('2026-11');
+    expect(res.body.daily).toHaveLength(30);
+    expect(res.body.daily.find((d) => d.date === '2026-11-01').total).toBe('0.00');
+    expect(res.body.daily.find((d) => d.date === '2026-11-02').total).toBe('400.00');
+    expect(res.body.daily.find((d) => d.date === '2026-11-07').total).toBe('400.00'); // 250 + 150
+
+    expect(res.body.monthly).toEqual([
+      { month: '2026-06', total: '0.00' },
+      { month: '2026-07', total: '0.00' },
+      { month: '2026-08', total: '0.00' },
+      { month: '2026-09', total: '300.00' },
+      { month: '2026-10', total: '0.00' },
+      { month: '2026-11', total: '1500.00' },
+    ]);
+  });
+
+  it('returns dayOfWeek and timeOfDay patterns including unknown', async () => {
+    const res = await request(app)
+      .get('/api/analytics/patterns?from=2026-11-01&to=2026-11-30')
+      .set('Authorization', `Bearer ${tokenA}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.dayOfWeek).toEqual([
+      { day: 'Mon', total: '400.00' },
+      { day: 'Tue', total: '0.00' },
+      { day: 'Wed', total: '0.00' },
+      { day: 'Thu', total: '0.00' },
+      { day: 'Fri', total: '700.00' },
+      { day: 'Sat', total: '400.00' },
+      { day: 'Sun', total: '0.00' },
+    ]);
+    expect(res.body.timeOfDay).toEqual({
+      morning: '400.00',
+      afternoon: '700.00',
+      evening: '250.00',
+      night: '0.00',
+      unknown: '150.00',
+    });
+  });
+
+  it('rejects invalid query parameters with 400 VALIDATION', async () => {
+    const r1 = await request(app)
+      .get('/api/analytics/summary?period=yearly')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(r1.status).toBe(400);
+    expect(r1.body.error.code).toBe('VALIDATION');
+
+    const r2 = await request(app)
+      .get('/api/analytics/trends?month=2026-13')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(r2.status).toBe(400);
+
+    const r3 = await request(app)
+      .get('/api/analytics/patterns?from=not-a-date')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(r3.status).toBe(400);
+  });
+});

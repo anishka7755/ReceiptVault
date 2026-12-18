@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { createLlmClient } from './llm/llmClient.js';
+import analyticsRouter from './routes/analytics.js';
 import authRouter from './routes/auth.js';
 import budgetsRouter from './routes/budgets.js';
 import categoriesRouter from './routes/categories.js';
@@ -34,6 +35,7 @@ export function createApp({
   app.use('/api/budgets', budgetsRouter);
   app.use('/api/intake', createIntakeRouter({ llmClient, storageClient, disableRateLimit }));
   app.use('/api/expenses', createExpensesRouter({ storageClient }));
+  app.use('/api/analytics', analyticsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

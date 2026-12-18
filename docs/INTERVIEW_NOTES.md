@@ -11,3 +11,4 @@ Answer order: Problem, Constraint, Decision, Trade-off, Result. Results come onl
 | C04 | [C04.md](interview/C04.md) | Text/voice intake pipeline, fixed server replies, answer/resolve state machine, advisory lock |
 | C05 | [C05.md](interview/C05.md) | Memory upload & magic bytes, authenticated proof proxy, exact/near duplicates, 50x3 concurrency test |
 | C06 | [C06.md](interview/C06.md) | Image extraction with synthetic fixtures, Add expense chat UI, Canvas downscale, Web Speech API |
+| C07 | [C07.md](interview/C07.md) | SQL/BigInt analytics, timezone-safe period/month queries, Dashboard & Budgets/Trends UI |

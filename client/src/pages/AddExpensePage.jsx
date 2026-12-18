@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ApiError, apiFetch } from '../lib/api.js';
 import {
   downscaleReceiptImage,
@@ -324,7 +324,25 @@ function DuplicateEarlierModal({ duplicateOf, onClose }) {
 }
 
 export default function AddExpensePage() {
-  const [messages, setMessages] = useState([]);
+  const location = useLocation();
+  const [messages, setMessages] = useState(() => {
+    const state = location.state;
+    if (state?.quickAddReply) {
+      const initial = [];
+      if (state.quickAddNote) {
+        initial.push({ id: 'user-quick-1', type: 'user', text: state.quickAddNote });
+      }
+      initial.push({ id: 'reply-quick-2', type: 'reply', reply: state.quickAddReply });
+      return initial;
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    if (location.state?.quickAddReply && typeof window !== 'undefined') {
+      window.history.replaceState({}, '');
+    }
+  }, [location.state]);
   const [inputText, setInputText] = useState('');
   const [attachedFile, setAttachedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);

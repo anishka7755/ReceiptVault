@@ -5,6 +5,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider, useAuth } from './lib/authContext.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AddExpensePage from './pages/AddExpensePage.jsx';
+import BudgetsTrendsPage from './pages/BudgetsTrendsPage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
 
 function LandingPlaceholder() {
   const { status, logout } = useAuth();
@@ -109,15 +111,7 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route
-            index
-            element={
-              <AppSectionPlaceholder
-                title="Dashboard"
-                subtitle="See your spending in rupees, log a quick expense, and check your category limits."
-              />
-            }
-          />
+          <Route index element={<DashboardPage />} />
           <Route path="add" element={<AddExpensePage />} />
           <Route
             path="review"
@@ -137,15 +131,7 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="budgets"
-            element={
-              <AppSectionPlaceholder
-                title="Budgets & trends"
-                subtitle="Monthly category limits and spending patterns."
-              />
-            }
-          />
+          <Route path="budgets" element={<BudgetsTrendsPage />} />
           <Route
             path="settings"
             element={

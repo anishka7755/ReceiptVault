@@ -10,7 +10,7 @@ Tick the box only when the exit test passes. One chunk may take more than one se
 | [x] | C04 | | Text intake, replies, review actions |
 | [x] | C05 | CORE | Receipt upload, duplicates, concurrency test |
 | [x] | C06 | | Image extraction, Add expense screen, voice |
-| [ ] | C07 | CORE | Analytics, Dashboard, Budgets and trends |
+| [x] | C07 | CORE | Analytics, Dashboard, Budgets and trends |
 | [ ] | C08 | | All expenses and smart search |
 | [ ] | C09 | | Proof viewer, review queue, CSV, settings |
 | [ ] | C10 | | Smart suggestions |
