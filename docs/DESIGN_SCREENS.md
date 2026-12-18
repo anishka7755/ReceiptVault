@@ -1,6 +1,6 @@
 # Screens and behaviour
 
-Layout and wording come from design/screens. This file says how they work. Routes: / home; /signup, /signin; /app (Dashboard), /app/add, /app/review, /app/expenses, /app/budgets, /app/settings. /app/* needs sign-in.
+Layout and wording come from design/screens. This file says how they work. Routes: / home; /signup, /signin; /app (Dashboard), /app/add, /app/review, /app/expenses, /app/analytics, /app/settings. /app/* needs sign-in.
 
 ## public_home (C11)
 Signed out: Sign in, Try it (to /signup). Signed in: Sign out, Go to dashboard. Feature buttons switch the preview. Mobile menu is a left side drawer with backdrop; closes on a link, close button, backdrop and Escape; keep focus inside while open. Footer shows only what the design shows after the approved changes. If smart suggestions were cut, mention none.
@@ -18,10 +18,10 @@ Chat with replies logged (Undo, Change), question (one, chips, Decide later), du
 One card per flagged entry. Actions: missing amount: Confirm usual amount if available, else enter amount; missing date: Choose date (today pre-filled); duplicate: Keep both; others: Edit. Discard asks to confirm. All clear shows only when the list is empty.
 
 ## all_expenses (C08, C09)
-Search and filters per SEARCH.md. Table from the lg breakpoint, cards below. Defaults: all dates, all categories, all entries, newest first, 20 per page. Badge shows Logged, Needs review or Duplicate. View proof opens the modal: zoom 75-150%, history, close with Escape. Rows without proof show None and, in details, Attach receipt. CSV uses the current search and filters.
+Search and filters per SEARCH.md. Table from the lg breakpoint, cards below. Defaults: all dates, all categories, all entries, newest first, 20 per page. Badge shows Logged, Needs review or Duplicate. View proof opens the modal: zoom 75-150%, history, close with Escape. Rows without proof show None and, in details, Attach receipt. Dates are a dropdown beside the title, and phones have Sort by next to it. Category and Status are always visible; there is no Filters button and no CSV button (owner request 2026-12-18).
 
-## budgets_trends (C07)
-Order: daily spending and six-month totals, then the monthly budget bars, then day of week and time of day (owner request 2026-12-18). Month select; chips sit inside the budget card and filter only its bars (All, Over budget, each category). Daily chart is cumulative. Six-month, day-of-week (highest day in over-budget colour, as drawn) and time-of-day with Unknown. Charts may be built with chart.js or plain markup, whichever matches the design HTML exactly; include text summaries.
+## analytics (C07, was Budgets and trends)
+Order: daily spending and six-month totals, day of week and time of day, then the monthly budget bars last (owner request 2026-12-18). Month select; chips sit inside the budget card and filter only its bars (All, Over budget, each category). Daily chart is cumulative. Six-month, day-of-week (highest day in over-budget colour, as drawn) and time-of-day with Unknown. Charts may be built with chart.js or plain markup, whichever matches the design HTML exactly; include text summaries.
 
 ## settings (C09, C10)
 Timezone selectable; currency read only (INR). Category chips with manage action. Suggestions and Remember my habits switches. Learned list with Forget. Delete my data.

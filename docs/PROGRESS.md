@@ -16,6 +16,7 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md).
 - **Voice and design refinement (owner request):** `useRecorder` + `wav.js` + `VoiceBar`, `POST /api/intake/transcribe`, `rules/speech.js`; refined look on every page (DESIGN.md "Refinement"), bottom tab bar, Logo, `ReceiptArt`, dialogs as sheets, shorter motion, small icon font.
 
 ## Decisions and why
+- Owner requests (2026-12-18): Budgets is now Analytics (/app/analytics, the old address redirects), budget bars come last, dates sit beside the All expenses title, and the Filters and CSV buttons are gone. The CSV API stays for data requests.
 - Voice needs the AI key and a few seconds, but it works the same in every browser and reads amounts as digits. Nothing is logged until the user sends the text.
 - Entries waiting in Review stay out of every total; the Dashboard Spent card shows them on their own line (owner approved 2026-12-18).
 - Several payments on one file share its proof: the first row holds the unique hash, the others use dup_override, so no schema change was needed.

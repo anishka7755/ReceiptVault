@@ -11,9 +11,9 @@ The refinement below is the current design (owner request, 2026-12-18). The expo
 | Cards | White, thin border, shadow-card. shadow-raised only for the statement, dialogs and the home receipt |
 | Ornament | One: the torn receipt edge and perforated line (rv-torn, rv-perforation), only on a receipt or the statement |
 | Logo | components/Logo.jsx, and client/public/favicon.svg |
-| Navigation | Desktop: 256px sidebar. Below 1024px: top bar with Settings, and a bottom tab bar (Home, Expenses, Add, Review, Budgets) |
+| Navigation | Desktop: 256px sidebar. Below 1024px: top bar with Settings, and a bottom tab bar (Home, Expenses, Add, Review, Analytics) |
 | Dashboard | One dark statement (spent, left to spend, with receipt) beside Quick add, then suggestions, budgets, recent entries |
-| All expenses | The search box is always visible. Filters fold away and start closed on phones |
+| All expenses | Dates sit beside the title (components/PillSelect.jsx). Search, category and status are always visible |
 | Dialogs | components/Modal.jsx for all of them: a sheet from the bottom on phones, centred from 640px |
 | Switches | Real switches, not On and Paused pills |
 | Icons | client/src/assets/icons.woff2 holds only the icons in use. After adding one, run scripts/subset-icons.py |

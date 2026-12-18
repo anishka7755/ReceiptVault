@@ -35,7 +35,7 @@ export default function SearchBox({ inputRef, value, onChange, onCommit, recent,
         placeholder="Try: chai, 450, last week"
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="w-full rounded-full border border-outline bg-surface pl-gutter-md pr-12 py-gutter-xs font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary min-h-[44px] lg:min-h-0 [&::-webkit-search-cancel-button]:hidden"
+        className="w-full rounded-full border border-outline bg-surface pl-gutter-md pr-12 py-gutter-xs font-body text-body-lg text-on-surface focus:border-primary focus:ring-primary min-h-[44px] lg:min-h-[40px] [&::-webkit-search-cancel-button]:hidden"
       />
       {value !== '' && (
         <button

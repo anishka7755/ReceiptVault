@@ -55,6 +55,7 @@ The owner approved the defaults and added UX, design and feature requests. 00_SP
 - A4. Backup Gemini models (GEMINI_BACKUP_MODELS) when the main one is overloaded or slow, for files too.
 - A5. If the file cannot be stored but can be read, the expense is recorded without proof and the reply says so.
 
+- D8. The CSV download is removed from the app (owner request, 2026-12-18). The API stays for data requests. Budgets and trends is now called Analytics.
 - D7. The owner asked for a premium refinement of the whole design on 2026-12-18. DESIGN.md "Refinement" describes it and overrides docs/design/ and D4 where they differ.
 - D5. Only the public home page shows small "Made with ❤️ by Anishka" in its footer: bottom right from 640px, centred on phone widths, positioned so ReceiptVault does not move. No other page or state shows it.
 - D6. The home page mobile menu opens from the side (left drawer), never from the top.

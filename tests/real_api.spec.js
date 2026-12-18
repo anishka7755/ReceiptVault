@@ -123,15 +123,6 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.locator('table')).toContainText('Bills');
 
-  // The file holds only what the search shows
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download CSV' }).click(),
-  ]);
-  const csv = fs.readFileSync(await download.path(), 'utf8');
-  expect(csv).toContain('Bright Power,Bills,1200.00,INR,LOGGED');
-  expect(csv).not.toContain('Tiffin House');
-
   // Limits reach the budget bars, and the chosen category was learned
   await nav.getByRole('link', { name: /Settings/ }).click();
   await expect(page.getByText('Bright Power · Bills')).toBeVisible();
@@ -146,7 +137,7 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
   await page.getByLabel('Timezone').selectOption('Europe/London');
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.getByLabel('Timezone').selectOption('Asia/Kolkata');
-  await nav.getByRole('link', { name: /Budgets/ }).click();
+  await nav.getByRole('link', { name: /Analytics/ }).click();
   await expect(page.getByText('₹1,200 / ₹1,000')).toBeVisible();
 
   // Three days of chai make a suggestion. It is added by a tap and can be undone

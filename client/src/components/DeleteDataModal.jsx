@@ -29,7 +29,7 @@ export default function DeleteDataModal({ onClose, onDeleted }) {
     <Modal title="Delete my data" onClose={onClose}>
       <p className="font-body text-body-md text-on-surface-variant">
         This erases every expense, receipt photo, budget and learned habit, and closes your account.
-        It cannot be undone. You can download a CSV from All expenses first.
+        It cannot be undone.
       </p>
       <FormError>{error}</FormError>
       <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">

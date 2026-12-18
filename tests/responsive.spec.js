@@ -62,7 +62,7 @@ for (const route of PUBLIC_ROUTES) {
   }
 }
 
-for (const appRoute of ['/app', '/app/add', '/app/budgets']) {
+for (const appRoute of ['/app', '/app/add', '/app/analytics']) {
   for (const width of WIDTHS) {
     test(`${appRoute} is responsive at ${width}px`, async ({ page }) => {
       await page.route('**/api/auth/refresh', async (route) => {
@@ -178,7 +178,7 @@ for (const appRoute of ['/app', '/app/add', '/app/budgets']) {
       const tabs = page.locator('.rv-tabs');
       await expect(tabs).toBeVisible({ visible: width < 1024 });
       if (width < 1024) {
-        await expect(tabs.getByRole('link')).toHaveText([/Home/, /Expenses/, /Add/, /Review/, /Budgets/]);
+        await expect(tabs.getByRole('link')).toHaveText([/Home/, /Expenses/, /Add/, /Review/, /Analytics/]);
         await expect(tabs).toBeInViewport({ ratio: 1 });
       }
     });

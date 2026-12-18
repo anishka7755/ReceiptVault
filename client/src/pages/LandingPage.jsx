@@ -78,11 +78,6 @@ const QUESTIONS = [
     answer:
       'ReceiptVault spots matching amounts and dates and asks you to Keep both or Discard the duplicate.',
   },
-  {
-    question: 'Can I export my expenses?',
-    answer:
-      'Yes, you can download a clean CSV of your filtered expenses anytime from All expenses.',
-  },
 ];
 
 const HEADING =

@@ -268,7 +268,7 @@ export default function DashboardPage() {
                     </>
                   ) : (
                     <Link
-                      to="/app/budgets"
+                      to="/app/settings"
                       className="self-start inline-flex items-center font-label text-label-lg text-on-sidebar underline underline-offset-4 min-h-[44px]"
                     >
                       Set a monthly limit
@@ -387,7 +387,7 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <Link
-                  to="/app/budgets"
+                  to="/app/analytics"
                   className="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container min-h-[44px]"
                 >
                   <span>See trends</span>
@@ -402,10 +402,10 @@ export default function DashboardPage() {
                       : 'No monthly budgets or spending recorded yet.'}
                   </p>
                   <Link
-                    to="/app/budgets"
+                    to="/app/analytics"
                     className="inline-flex items-center font-label text-label-lg text-primary underline underline-offset-4 min-h-[44px]"
                   >
-                    Open Budgets and trends
+                    Open Analytics
                   </Link>
                 </div>
               ) : (

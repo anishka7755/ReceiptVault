@@ -110,7 +110,7 @@ test.describe('MOTION.md checks for C06 (/app/add)', () => {
   });
 });
 
-test.describe('MOTION.md checks for C07 (/app and /app/budgets)', () => {
+test.describe('MOTION.md checks for C07 (/app and /app/analytics)', () => {
   test('reducedMotion no-preference plays rv-rise-fade (320ms), rv-bar-grow (700ms), and rv-vbar-grow (700ms)', async ({
     browser,
   }) => {
@@ -206,7 +206,7 @@ test.describe('MOTION.md checks for C07 (/app and /app/budgets)', () => {
       ]),
     );
 
-    await page.goto('/app/budgets', { waitUntil: 'networkidle' });
+    await page.goto('/app/analytics', { waitUntil: 'networkidle' });
     const budAnims = await animations(page);
     expect(budAnims).toEqual(
       expect.arrayContaining([

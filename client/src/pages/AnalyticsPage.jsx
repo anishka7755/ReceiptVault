@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CategoriesModal from '../components/CategoriesModal.jsx';
+import PillSelect from '../components/PillSelect.jsx';
 import { apiFetch } from '../lib/api.js';
 import { formatINR, formatMonthLabel, formatShortDate, formatShortMonth } from '../lib/format.js';
 
@@ -30,7 +31,7 @@ function BudgetsSkeleton() {
     <div
       className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg"
       aria-busy="true"
-      aria-label="Loading budgets and trends"
+      aria-label="Loading analytics"
     >
       <div className="h-12 w-60 rounded-xl bg-surface-container animate-pulse" />
       <div className="h-48 rounded-xl bg-surface-container-lowest border border-outline-variant animate-pulse" />
@@ -42,7 +43,7 @@ function BudgetsSkeleton() {
   );
 }
 
-export default function BudgetsTrendsPage() {
+export default function AnalyticsPage() {
   const monthOptions = useMemo(() => getRecentMonths(6), []);
   const [selectedMonth, setSelectedMonth] = useState(monthOptions[0]);
   const [activeFilter, setActiveFilter] = useState('all');
@@ -69,7 +70,7 @@ export default function BudgetsTrendsPage() {
       setTrends(trendsData);
       setPatterns(patData);
     } catch (err) {
-      setError(err?.message || 'Could not load budgets and trends.');
+      setError(err?.message || 'Could not load analytics.');
     } finally {
       setLoading(false);
     }
@@ -194,32 +195,24 @@ export default function BudgetsTrendsPage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm lg:gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs max-w-prose">
             <h1 className="font-display font-semibold tracking-[-0.02em] text-headline-lg-mobile lg:text-[40px] lg:leading-[46px] text-on-surface">
-              Budgets and trends
+              Analytics
             </h1>
             <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant">
-              Compare your spending against monthly category limits and spot patterns across days
-              and times.
+              See where your money goes by day, month and category, and how you are doing against
+              your limits.
             </p>
           </div>
           <div className="flex items-center gap-gutter-sm shrink-0">
-            <label htmlFor="month-picker" className="sr-only">
-              Select month
-            </label>
-            <select
+            <PillSelect
               id="month-picker"
+              label="Select month"
               value={selectedMonth}
-              onChange={(e) => {
-                setSelectedMonth(e.target.value);
+              onChange={(month) => {
+                setSelectedMonth(month);
                 setActiveFilter('all');
               }}
-              className="rounded-full border border-outline bg-surface-container-lowest pl-gutter-md pr-10 py-gutter-xs lg:py-gutter-sm font-label text-[16px] lg:text-label-lg text-on-card focus:border-primary focus:ring-primary min-h-[44px]"
-            >
-              {monthOptions.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonthLabel(m)}
-                </option>
-              ))}
-            </select>
+              options={monthOptions.map((m) => ({ value: m, label: formatMonthLabel(m) }))}
+            />
             <Link
               to="/app/add"
               className="hidden lg:inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover min-h-[44px]"
@@ -364,10 +357,89 @@ export default function BudgetsTrendsPage() {
         </section>
       </div>
 
+      {/* Day-of-Week Bars & Time-of-Day Bars */}
+      <div className="rv-rise rv-stagger-3 grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+        {/* Day-of-Week Bars */}
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 className="font-headline text-title-lg text-on-card">By day of week</h2>
+          <div className="flex flex-col gap-gutter-sm">
+            {(patterns?.dayOfWeek || []).map((item) => {
+              const totalNum = Number(item.total || 0);
+              const pct = dayOfWeekMax > 0 ? Math.round((totalNum / dayOfWeekMax) * 100) : 0;
+              const isHighest = dayOfWeekMax > 0 && totalNum === dayOfWeekMax;
+              return (
+                <div key={item.day} className="flex items-center gap-gutter-md">
+                  <span className="w-10 font-label text-label-sm">{item.day}</span>
+                  <div className="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+                    <div
+                      className={`rv-bar h-full rounded-full ${
+                        isHighest ? 'bg-over-budget' : 'bg-primary'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="w-20 text-right font-body text-body-md tabular-nums">
+                    {formatINR(item.total)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {Number(topDay.total) > 0
+              ? `Highest spending day: ${topDay.day} (${formatINR(topDay.total)}).`
+              : 'No logged expenses in this month yet.'}
+          </p>
+        </section>
+
+        {/* Time-of-Day Bars with Unknown */}
+        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 className="font-headline text-title-lg text-on-card">By time of day</h2>
+          <div className="flex flex-col gap-gutter-sm">
+            {timeOfDayItems.map((item) => {
+              const totalNum = Number(item.total || 0);
+              const pct =
+                Number(todMax) > 0 && totalNum > 0 ? Math.round((totalNum / todMax) * 100) : 0;
+              return (
+                <div key={item.key} className="flex items-center gap-gutter-md">
+                  <span
+                    className={`w-20 font-label text-label-sm ${
+                      item.muted ? 'text-on-surface-variant' : ''
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                  <div className="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+                    <div
+                      className={`rv-bar h-full rounded-full ${
+                        item.muted ? 'bg-outline' : 'bg-primary'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`w-20 text-right font-body text-body-md tabular-nums ${
+                      item.muted ? 'text-on-surface-variant' : ''
+                    }`}
+                  >
+                    {formatINR(item.total)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {Number(topTod.total) > 0
+              ? `Most spending recorded in ${topTod.label.toLowerCase()} (${formatINR(topTod.total)}).`
+              : 'No time-of-day data for this month yet.'}
+          </p>
+        </section>
+      </div>
+
       {/* Category Budget Bars */}
       <section
         aria-labelledby="cat-budgets-title"
-        className="rv-rise rv-stagger-3 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
+        className="rv-rise rv-stagger-4 bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg"
       >
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 id="cat-budgets-title" className="font-headline text-title-lg text-on-card">
@@ -455,85 +527,6 @@ export default function BudgetsTrendsPage() {
           </div>
         )}
       </section>
-
-      {/* Day-of-Week Bars & Time-of-Day Bars */}
-      <div className="rv-rise rv-stagger-4 grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
-        {/* Day-of-Week Bars */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
-          <h2 className="font-headline text-title-lg text-on-card">By day of week</h2>
-          <div className="flex flex-col gap-gutter-sm">
-            {(patterns?.dayOfWeek || []).map((item) => {
-              const totalNum = Number(item.total || 0);
-              const pct = dayOfWeekMax > 0 ? Math.round((totalNum / dayOfWeekMax) * 100) : 0;
-              const isHighest = dayOfWeekMax > 0 && totalNum === dayOfWeekMax;
-              return (
-                <div key={item.day} className="flex items-center gap-gutter-md">
-                  <span className="w-10 font-label text-label-sm">{item.day}</span>
-                  <div className="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
-                    <div
-                      className={`rv-bar h-full rounded-full ${
-                        isHighest ? 'bg-over-budget' : 'bg-primary'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <span className="w-20 text-right font-body text-body-md tabular-nums">
-                    {formatINR(item.total)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="font-body text-body-md text-on-surface-variant">
-            {Number(topDay.total) > 0
-              ? `Highest spending day: ${topDay.day} (${formatINR(topDay.total)}).`
-              : 'No logged expenses in this month yet.'}
-          </p>
-        </section>
-
-        {/* Time-of-Day Bars with Unknown */}
-        <section className="bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-lg flex flex-col gap-gutter-md">
-          <h2 className="font-headline text-title-lg text-on-card">By time of day</h2>
-          <div className="flex flex-col gap-gutter-sm">
-            {timeOfDayItems.map((item) => {
-              const totalNum = Number(item.total || 0);
-              const pct =
-                Number(todMax) > 0 && totalNum > 0 ? Math.round((totalNum / todMax) * 100) : 0;
-              return (
-                <div key={item.key} className="flex items-center gap-gutter-md">
-                  <span
-                    className={`w-20 font-label text-label-sm ${
-                      item.muted ? 'text-on-surface-variant' : ''
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                  <div className="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
-                    <div
-                      className={`rv-bar h-full rounded-full ${
-                        item.muted ? 'bg-outline' : 'bg-primary'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <span
-                    className={`w-20 text-right font-body text-body-md tabular-nums ${
-                      item.muted ? 'text-on-surface-variant' : ''
-                    }`}
-                  >
-                    {formatINR(item.total)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="font-body text-body-md text-on-surface-variant">
-            {Number(topTod.total) > 0
-              ? `Most spending recorded in ${topTod.label.toLowerCase()} (${formatINR(topTod.total)}).`
-              : 'No time-of-day data for this month yet.'}
-          </p>
-        </section>
-      </div>
 
       {editingLimits && (
         <CategoriesModal

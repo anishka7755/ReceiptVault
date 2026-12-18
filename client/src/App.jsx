@@ -1,10 +1,10 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './components/AppShell.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './lib/authContext.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AddExpensePage from './pages/AddExpensePage.jsx';
-import BudgetsTrendsPage from './pages/BudgetsTrendsPage.jsx';
+import AnalyticsPage from './pages/AnalyticsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import ExpensesPage from './pages/ExpensesPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
@@ -30,7 +30,9 @@ export default function App() {
           <Route path="add" element={<AddExpensePage />} />
           <Route path="review" element={<ReviewPage />} />
           <Route path="expenses" element={<ExpensesPage />} />
-          <Route path="budgets" element={<BudgetsTrendsPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          {/* The old address still works */}
+          <Route path="budgets" element={<Navigate to="/app/analytics" replace />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Routes>

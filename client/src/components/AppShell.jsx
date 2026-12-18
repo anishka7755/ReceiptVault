@@ -9,16 +9,16 @@ const NAV = {
   add: { to: '/app/add', icon: 'add_circle', label: 'Add expense' },
   review: { to: '/app/review', icon: 'fact_check', label: 'Review', showBadge: true },
   expenses: { to: '/app/expenses', icon: 'receipt_long', label: 'All expenses' },
-  budgets: { to: '/app/budgets', icon: 'account_balance_wallet', label: 'Budgets' },
+  analytics: { to: '/app/analytics', icon: 'bar_chart', label: 'Analytics' },
   settings: { to: '/app/settings', icon: 'settings', label: 'Settings' },
 };
-const SIDEBAR = [NAV.dashboard, NAV.add, NAV.review, NAV.expenses, NAV.budgets, NAV.settings];
+const SIDEBAR = [NAV.dashboard, NAV.add, NAV.review, NAV.expenses, NAV.analytics, NAV.settings];
 const TABS = [
   { ...NAV.dashboard, label: 'Home' },
   { ...NAV.expenses, label: 'Expenses' },
   { ...NAV.add, label: 'Add', isMain: true },
   NAV.review,
-  NAV.budgets,
+  NAV.analytics,
 ];
 
 function Icon({ name, filled, className = '' }) {

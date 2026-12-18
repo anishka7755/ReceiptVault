@@ -175,14 +175,14 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await expect(page.getByText(/waiting in Review/)).toHaveCount(0);
   });
 
-  test('filters budget bars only and renders trends and patterns on /app/budgets', async ({
+  test('filters budget bars only and renders trends and patterns on /app/analytics', async ({
     page,
   }) => {
     await mockAuthAndAnalytics(page);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/app/budgets', { waitUntil: 'networkidle' });
+    await page.goto('/app/analytics', { waitUntil: 'networkidle' });
 
-    await expect(page.getByRole('heading', { name: 'Budgets and trends' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible();
     await expect(page.getByText('Shopping (Over)')).toBeVisible();
     await expect(page.getByText('Highest spending day: Sat (₹4,320).')).toBeVisible();
     await expect(page.getByText('Most spending recorded in evening (₹6,780).')).toBeVisible();

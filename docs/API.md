@@ -67,4 +67,5 @@ Any intake reply may have "notice": the expense was recorded but its file could 
 - GET /analytics/patterns?from&to -> {dayOfWeek:[7], timeOfDay:{morning,afternoon,evening,night,unknown}}
 
 ## Export
+Not linked from the app since 2026-12-18 (owner request); kept for data requests (LAUNCH.md).
 - GET /export.csv (same filters as GET /expenses, no paging) -> text/csv: date,time,merchant,category,amount,currency,status,note,has_receipt. Cells starting = + - @ tab or CR are prefixed with '

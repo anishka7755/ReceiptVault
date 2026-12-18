@@ -3,6 +3,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import EditExpenseModal from '../components/EditExpenseModal.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
 import ExpenseModal from '../components/ExpenseModal.jsx';
+import PillSelect from '../components/PillSelect.jsx';
 import SearchBox from '../components/SearchBox.jsx';
 import { apiFetch, mapClientError } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.jsx';
@@ -10,7 +11,6 @@ import {
   SHOW_OPTIONS,
   SORT_OPTIONS,
   buildExpensesPath,
-  buildExportPath,
   changeParams,
   dateOptions,
   getHighlights,
@@ -64,7 +64,7 @@ function FilterSelect({ id, label, value, onChange, options, className = '' }) {
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full truncate rounded-full border border-outline bg-surface pl-gutter-md pr-10 py-gutter-xs font-body text-body-lg lg:text-body-md text-on-surface focus:border-primary focus:ring-primary min-h-[44px] lg:min-h-0"
+        className="w-full truncate rounded-full border border-outline bg-surface pl-gutter-md pr-10 py-gutter-xs font-body text-body-lg lg:text-body-md text-on-surface focus:border-primary focus:ring-primary min-h-[44px] lg:min-h-[40px]"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -102,16 +102,11 @@ export default function ExpensesPage() {
   );
 
   const [text, setText] = useState(filters.q);
-  const [filtersOpen, setFiltersOpen] = useState(
-    () => window.matchMedia('(min-width: 1024px)').matches,
-  );
   const [categories, setCategories] = useState([]);
   const [recent, setRecent] = useState(() => getRecentSearches(userId));
   const { refreshStats } = useOutletContext();
   const [opened, setOpened] = useState(null); // the expense in the details modal
   const [editing, setEditing] = useState(null);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState('');
   const searchRef = useRef(null);
   const tableRef = useRef(null);
   const sentQuery = useRef(filters.q);
@@ -184,8 +179,7 @@ export default function ExpensesPage() {
   }, [pastLastPage, pageCount, update]);
 
   const interpreted = data?.interpreted ?? [];
-  const filterCount = [filters.dates, filters.category, filters.show].filter(Boolean).length;
-  const hasFilters = filterCount > 0;
+  const hasFilters = Boolean(filters.dates || filters.category || filters.show);
   const hasDates = Boolean(filters.dates) || interpreted.some((part) => part.kind === 'date');
   const isNewUser = data && total === 0 && !filters.q && !hasFilters;
   const summary = data
@@ -200,24 +194,6 @@ export default function ExpensesPage() {
   function reload() {
     retry();
     refreshStats();
-  }
-
-  async function handleExport() {
-    setExporting(true);
-    setExportError('');
-    try {
-      const blob = await apiFetch(buildExportPath(filters, today), { as: 'blob' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `receiptvault-${today}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setExportError(mapClientError(err));
-    } finally {
-      setExporting(false);
-    }
   }
 
   function goToPage(page) {
@@ -241,14 +217,30 @@ export default function ExpensesPage() {
             All expenses
           </h1>
           <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant">
-            Search and filter every recorded purchase, inspect attached receipt proof, or download a
-            CSV.
+            Find any purchase and open its receipt.
           </p>
         </div>
-        <div className="hidden lg:block shrink-0">
+        <div className="flex items-center gap-gutter-sm shrink-0">
+          <PillSelect
+            id="filter-dates"
+            label="Dates"
+            value={filters.dates}
+            onChange={(dates) => update({ dates })}
+            options={dateOptions(today, filters.dates)}
+            className="flex-1 lg:flex-none"
+          />
+          {/* The table headers sort from lg up; cards have no headers */}
+          <PillSelect
+            id="sort-expenses"
+            label="Sort by"
+            value={filters.sort}
+            onChange={(sort) => update({ sort })}
+            options={SORT_OPTIONS}
+            className="flex-1 lg:hidden"
+          />
           <Link
             to="/app/add"
-            className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover"
+            className="hidden min-h-[44px] lg:inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lime-accent text-on-lime-accent px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-lime-hover"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add
@@ -261,50 +253,11 @@ export default function ExpensesPage() {
       {/* Above the table section, so the recent searches list is never covered */}
       <section
         aria-label="Search and filters"
-        className="rv-rise rv-stagger-2 relative z-10 flex flex-col gap-gutter-sm"
+        className="rv-rise rv-stagger-2 relative z-10 flex flex-col gap-gutter-md"
       >
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <button
-            id="toggle-filters-btn"
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls="filters-panel"
-            onClick={() => setFiltersOpen((open) => !open)}
-            className={PILL}
-          >
-            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              tune
-            </span>
-            <span>{filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}</span>
-          </button>
-          <span
-            role="status"
-            data-testid="search-summary"
-            className="order-last w-full sm:order-none sm:w-auto sm:ml-auto font-body text-body-md text-on-surface-variant tabular-nums"
-          >
-            {loading ? 'Searching...' : summary}
-          </span>
-          <button
-            type="button"
-            disabled={exporting || total === 0}
-            aria-label="Download CSV"
-            onClick={handleExport}
-            className={`${PILL} disabled:opacity-60`}
-          >
-            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              download
-            </span>
-            <span>{exporting ? 'Saving...' : 'CSV'}</span>
-          </button>
-        </div>
-
-        <div
-          className={`flex bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex-col gap-gutter-md`}
-        >
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-gutter-sm lg:gap-gutter-md items-end">
-            <div
-              className={`flex flex-col gap-gutter-xs col-span-2 ${filtersOpen ? '' : 'lg:col-span-5'}`}
-            >
+        <div className="flex bg-surface-container-lowest text-on-card border border-outline-variant rounded-xl shadow-card p-gutter-md lg:p-gutter-lg flex-col gap-gutter-md">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-md items-end">
+            <div className="flex flex-col gap-gutter-xs col-span-2">
               <label htmlFor="search-expenses" className="font-label text-label-lg text-on-card">
                 Search
               </label>
@@ -317,43 +270,24 @@ export default function ExpensesPage() {
                 onPickRecent={(search) => update({ q: search })}
               />
             </div>
-            <div id="filters-panel" className={filtersOpen ? 'contents' : 'hidden'}>
-              <FilterSelect
-                id="filter-dates"
-                label="Dates"
-                value={filters.dates}
-                onChange={(dates) => update({ dates })}
-                options={dateOptions(today, filters.dates)}
-              />
-              <FilterSelect
-                id="filter-category"
-                label="Category"
-                value={filters.category}
-                onChange={(category) => update({ category })}
-                options={[
-                  { value: '', label: 'All categories' },
-                  ...categories.map((c) => ({ value: c.id, label: c.name })),
-                  { value: 'none', label: 'Uncategorized' },
-                ]}
-              />
-              <FilterSelect
-                id="filter-receipt"
-                label="Status &amp; receipt"
-                value={filters.show}
-                onChange={(show) => update({ show })}
-                options={SHOW_OPTIONS}
-                className="col-span-2 lg:col-span-1"
-              />
-              {/* The table headers sort from lg up; cards have no headers */}
-              <FilterSelect
-                id="sort-expenses"
-                label="Sort by"
-                value={filters.sort}
-                onChange={(sort) => update({ sort })}
-                options={SORT_OPTIONS}
-                className="col-span-2 lg:hidden"
-              />
-            </div>
+            <FilterSelect
+              id="filter-category"
+              label="Category"
+              value={filters.category}
+              onChange={(category) => update({ category })}
+              options={[
+                { value: '', label: 'All categories' },
+                ...categories.map((c) => ({ value: c.id, label: c.name })),
+                { value: 'none', label: 'Uncategorized' },
+              ]}
+            />
+            <FilterSelect
+              id="filter-receipt"
+              label="Status &amp; receipt"
+              value={filters.show}
+              onChange={(show) => update({ show })}
+              options={SHOW_OPTIONS}
+            />
           </div>
 
           {interpreted.length > 0 && (
@@ -378,16 +312,14 @@ export default function ExpensesPage() {
             </ul>
           )}
         </div>
-      </section>
-
-      {exportError && (
         <p
-          role="alert"
-          className="rounded-xl border border-over-budget bg-over-budget-container text-on-over-budget-container p-gutter-md font-body text-body-md"
+          role="status"
+          data-testid="search-summary"
+          className="font-body text-body-md text-on-surface-variant tabular-nums"
         >
-          {exportError}
+          {loading ? 'Searching...' : summary}
         </p>
-      )}
+      </section>
 
       {error && (
         <div
