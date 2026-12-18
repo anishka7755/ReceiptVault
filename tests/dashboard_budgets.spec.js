@@ -47,6 +47,9 @@ async function mockAuthAndAnalytics(page, { reviewCount = 3 } = {}) {
         proofPercent: period === 'past_week' ? 50 : 72,
         entryCount: period === 'past_week' ? 4 : 25,
         reviewCount,
+        waiting: reviewCount
+          ? { amount: '1250.00', withoutAmount: 2 }
+          : { amount: '0.00', withoutAmount: 0 },
         categories: [
           { id: 'c1', name: 'Food', color: '#2A4E34', spent: '6240.00', limit: '7000.00' },
           { id: 'c2', name: 'Shopping', color: '#D9482B', spent: '4870.00', limit: '4000.00' },
@@ -147,6 +150,9 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
 
     await expect(page.getByText('3 entries waiting')).toBeVisible();
     await expect(page.getByText('₹18,420')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '+ ₹1,250 and 2 without an amount waiting in Review' }),
+    ).toHaveAttribute('href', '/app/review');
     await expect(page.getByText('Tiffin House')).toBeVisible();
 
     await page.getByRole('button', { name: 'Past week' }).click();
@@ -166,6 +172,7 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await page.goto('/app', { waitUntil: 'networkidle' });
 
     await expect(page.getByLabel('Review reminder')).toHaveCount(0);
+    await expect(page.getByText(/waiting in Review/)).toHaveCount(0);
   });
 
   test('filters budget bars only and renders trends and patterns on /app/budgets', async ({

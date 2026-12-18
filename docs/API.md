@@ -61,7 +61,7 @@ Any intake reply may have "notice": the expense was recorded but its file could 
 - DELETE /me {password, confirm:"DELETE"} -> 204; deletes images, then the account and all its rows; on image failure return 502 and keep rows; a wrong password is 400 VALIDATION
 
 ## Analytics (LOGGED only)
-- GET /analytics/summary?period=this_month|past_week|past_month|all&month -> {spent,budgetTotal,budgetRemaining,proofPercent,entryCount,reviewCount,categories:[{id,name,spent,limit}]} (includes Uncategorized; budgetRemaining = chosen or current month limits minus spend in budgeted categories; period changes spent, entryCount and proofPercent only; past_week = last 7 days, past_month = last 30)
+- GET /analytics/summary?period=this_month|past_week|past_month|all&month -> {spent,budgetTotal,budgetRemaining,proofPercent,entryCount,reviewCount,waiting:{amount,withoutAmount},categories:[{id,name,spent,limit}]} (includes Uncategorized; budgetRemaining = chosen or current month limits minus spend in budgeted categories; waiting = NEEDS_REVIEW entries in the period or with no date, never part of spent and without possible duplicates; period changes spent, entryCount, proofPercent and waiting only; past_week = last 7 days, past_month = last 30)
 - GET /analytics/trends?month -> {daily:[{date,total}],monthly:[{month,total}] (last 6, zeros filled)}
 - GET /analytics/patterns?from&to -> {dayOfWeek:[7], timeOfDay:{morning,afternoon,evening,night,unknown}}
 

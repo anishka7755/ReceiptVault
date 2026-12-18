@@ -85,6 +85,7 @@ for (const appRoute of ['/app', '/app/add', '/app/budgets']) {
             proofPercent: 72,
             entryCount: 25,
             reviewCount: 3,
+            waiting: { amount: '1000000.00', withoutAmount: 2 },
             categories: [
               { id: 'c1', name: 'Food', color: '#2A4E34', spent: '6240.00', limit: '7000.00' },
               { id: 'c2', name: 'Shopping', color: '#D9482B', spent: '4870.00', limit: '4000.00' },

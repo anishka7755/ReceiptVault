@@ -18,6 +18,18 @@ function periodEntryLabel(period, monthStr) {
   return 'all time';
 }
 
+/** "+ ₹1,250 and 2 without an amount waiting in Review", or null when nothing is waiting. */
+function waitingText(waiting) {
+  const hasAmount = Number(waiting?.amount) > 0;
+  const missing = waiting?.withoutAmount || 0;
+  if (!hasAmount && !missing) return null;
+  const parts = [
+    hasAmount && `+ ${formatINR(waiting.amount)}`,
+    missing > 0 && `${missing} without an amount`,
+  ].filter(Boolean);
+  return `${parts.join(' and ')} waiting in Review`;
+}
+
 function DashboardSkeleton() {
   return (
     <div className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg" aria-busy="true" aria-label="Loading dashboard">
@@ -237,10 +249,20 @@ export default function DashboardPage() {
               <p className="font-display text-headline-lg-mobile lg:text-display-lg text-on-card tabular-nums truncate" title={formatINR(summary.spent)}>
                 {formatINR(summary.spent)}
               </p>
-              <span className="font-body text-body-md text-on-surface-variant">
-                {summary.entryCount} {summary.entryCount === 1 ? 'entry' : 'entries'}{' '}
-                {periodEntryLabel(period, summary.month)}
-              </span>
+              <div className="flex flex-col">
+                <span className="font-body text-body-md text-on-surface-variant">
+                  {summary.entryCount} {summary.entryCount === 1 ? 'entry' : 'entries'}{' '}
+                  {periodEntryLabel(period, summary.month)}
+                </span>
+                {waitingText(summary.waiting) && (
+                  <Link
+                    to="/app/review"
+                    className="inline-flex items-center font-label text-label-sm text-primary underline underline-offset-4 min-h-[44px] lg:min-h-0 lg:mt-gutter-xs"
+                  >
+                    {waitingText(summary.waiting)}
+                  </Link>
+                )}
+              </div>
             </article>
 
             <article

@@ -158,6 +158,34 @@ describe('C07 analytics endpoints', () => {
     expect(userBRes.body.reviewCount).toBe(0);
   });
 
+  it('reports what waits in Review apart from spent, without duplicates', async () => {
+    const waiting = async (query) => {
+      const res = await request(app)
+        .get(`/api/analytics/summary?${query}`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      return res.body;
+    };
+    expect((await waiting('month=2026-11')).waiting).toEqual({ amount: '999.00', withoutAmount: 0 });
+    expect((await waiting('month=2025-01')).waiting).toEqual({ amount: '0.00', withoutAmount: 0 });
+
+    const added = await getPool().query(
+      `INSERT INTO expenses (user_id, amount, expense_date, source, status) VALUES
+         ($1, 50.50, null, 'text', 'NEEDS_REVIEW'),
+         ($1, null, '2026-11-09', 'text', 'NEEDS_REVIEW')
+       RETURNING id`,
+      [userAId],
+    );
+    const november = await waiting('month=2026-11');
+    expect(november.waiting).toEqual({ amount: '1049.50', withoutAmount: 1 });
+    expect(november.spent).toBe('1500.00');
+    // No date could mean any month; a dated entry stays in its own
+    expect((await waiting('month=2025-01')).waiting).toEqual({ amount: '50.50', withoutAmount: 0 });
+    expect((await waiting('period=all')).waiting).toEqual({ amount: '1049.50', withoutAmount: 1 });
+    await getPool().query('DELETE FROM expenses WHERE id = ANY($1::uuid[])', [
+      added.rows.map((row) => row.id),
+    ]);
+  });
+
   it('returns zero-filled daily and 6-month trends', async () => {
     const res = await request(app)
       .get('/api/analytics/trends?month=2026-11')

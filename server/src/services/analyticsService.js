@@ -105,7 +105,7 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
     periodParams.push(addDaysYmd(todayYmd, -29), todayYmd);
   }
 
-  const [periodRes, reviewRes, catRes, uncatRes, recentRes] = await Promise.all([
+  const [periodRes, reviewRes, waitingRes, catRes, uncatRes, recentRes] = await Promise.all([
     pool.query(
       `SELECT COALESCE(SUM(amount), 0)::numeric(12,2)::text AS spent,
               COUNT(*)::int AS entry_count,
@@ -119,6 +119,16 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
        FROM expenses
        WHERE user_id = $1 AND status <> 'LOGGED'`,
       [userId],
+    ),
+    // Not confirmed, so never part of spent. Possible duplicates are left out, and an entry
+    // with no date could belong to any period.
+    pool.query(
+      `SELECT COALESCE(SUM(amount), 0)::numeric(12,2)::text AS amount,
+              COUNT(*) FILTER (WHERE amount IS NULL)::int AS without_amount
+       FROM expenses
+       WHERE user_id = $1 AND status = 'NEEDS_REVIEW'
+         AND (expense_date IS NULL OR (true ${periodWhere}))`,
+      periodParams,
     ),
     pool.query(
       `SELECT c.id, c.name, c.color,
@@ -203,6 +213,10 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
     proofPercent,
     entryCount,
     reviewCount: reviewRes.rows[0]?.review_count || 0,
+    waiting: {
+      amount: waitingRes.rows[0].amount,
+      withoutAmount: waitingRes.rows[0].without_amount,
+    },
     categories,
     recentEntries,
   };

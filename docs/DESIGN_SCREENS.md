@@ -9,7 +9,7 @@ Signed out: Sign in, Try it (to /signup). Signed in: Sign out, Go to dashboard. 
 One card, two states (/signup, /signin). Password at least 8 characters. Inline errors, progress on button, back to home.
 
 ## dashboard (C07)
-Period chips (This month, Past week, Past month, All time) drive spent, entries and receipt percent; remaining is always the current month. Review banner and count (hidden at zero). Quick add: Enter or Record sends text intake and opens Add with the reply. Suggested card (C10) with Add today, Not now, Stop suggesting; show up to 3 stacked. Category budgets, Recent entries (3 latest logged), See trends, View all. Sidebar footer card shows live receipt coverage and review count.
+Period chips (This month, Past week, Past month, All time) drive spent, entries and receipt percent; remaining is always the current month. Review banner and count (hidden at zero). Entries waiting in Review are never part of any total; the Spent card links to them as "+ ₹1,250 and 2 without an amount waiting in Review" (owner approved 2026-12-18, hidden when nothing waits). Quick add: Enter or Record sends text intake and opens Add with the reply. Suggested card (C10) with Add today, Not now, Stop suggesting; show up to 3 stacked. Category budgets, Recent entries (3 latest logged), See trends, View all. Sidebar footer card shows live receipt coverage and review count.
 
 ## add_expense (C04 API, C06 UI)
 Chat with replies logged (Undo, Change), question (one, chips, Decide later), duplicate (Keep both, Discard, View earlier), held (reason, Fix now). Attach with preview and Remove; Speak fills the box (hide with a hint if unsupported); Send. Drag and drop on desktop, camera or gallery on phones. Conversation resets on reload.
