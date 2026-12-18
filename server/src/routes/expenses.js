@@ -35,7 +35,7 @@ const answerSchema = z.object({
 });
 
 const resolveSchema = z.object({
-  action: z.enum(['log', 'keep_both', 'discard']),
+  action: z.enum(['log', 'keep_both', 'keep_new', 'discard']),
   fields: z
     .object({
       amount: z.union([z.number(), z.string()]).optional(),

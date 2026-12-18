@@ -579,6 +579,69 @@ export async function answerExpense(userId, expenseId, { field, value }) {
   }
 }
 
+/**
+ * "Same payment, keep this one": the earlier entry goes, and whatever only it had (its receipt,
+ * its category) moves here, so nothing the user saved is lost.
+ * Returns the id of a photo that nothing uses any more, or null.
+ */
+async function replaceEarlier(client, userId, existing, { timezone, confirmReceipt }) {
+  if (existing.status !== 'DUPLICATE_FLAGGED' || !existing.duplicate_of) {
+    throw new AppError(409, 'CONFLICT', 'The earlier entry is already gone. Keep this one instead.');
+  }
+  const date = validateDirectDate(existing.expense_date, { timezone });
+  if (existing.amount == null || !date.ok) {
+    throw new AppError(400, 'VALIDATION', 'Add the amount and date first.');
+  }
+  // Other duplicates of the earlier entry now belong to this one
+  await client.query(
+    'UPDATE expenses SET duplicate_of = $3 WHERE user_id = $1 AND duplicate_of = $2 AND id <> $3',
+    [userId, existing.duplicate_of, existing.id],
+  );
+  const removed = await client.query(
+    `DELETE FROM expenses WHERE id = $1 AND user_id = $2
+     RETURNING category_id, category_source, has_proof, proof_url, proof_public_id, image_sha256`,
+    [existing.duplicate_of, userId],
+  );
+  const earlier = removed.rows[0];
+  const moveProof = earlier.has_proof && !existing.has_proof;
+  const reasons = (existing.review_reasons ?? []).filter(
+    (r) => r === 'NOT_A_RECEIPT' && !confirmReceipt,
+  );
+  await client.query(
+    `UPDATE expenses SET
+       category_source = CASE WHEN category_id IS NULL THEN $3 ELSE category_source END,
+       category_id = COALESCE(category_id, $4),
+       has_proof = has_proof OR $5,
+       proof_url = CASE WHEN $5 THEN $6 ELSE proof_url END,
+       proof_public_id = CASE WHEN $5 THEN $7 ELSE proof_public_id END,
+       image_sha256 = CASE WHEN $5 THEN $8 ELSE image_sha256 END,
+       status = $9, review_reason = $10, review_reasons = $11, duplicate_of = NULL,
+       updated_at = now()
+     WHERE id = $1 AND user_id = $2`,
+    [
+      existing.id,
+      userId,
+      earlier.category_source,
+      earlier.category_id,
+      moveProof,
+      earlier.proof_url,
+      earlier.proof_public_id,
+      earlier.image_sha256,
+      reasons.length > 0 ? 'NEEDS_REVIEW' : 'LOGGED',
+      reasons[0] ?? null,
+      reasons,
+    ],
+  );
+  await insertExpenseEvent(client, { expenseId: existing.id, userId, event: 'resolved_keep_new' });
+
+  if (!earlier.proof_public_id) return null;
+  const stillUsed = await client.query(
+    'SELECT 1 FROM expenses WHERE user_id = $1 AND proof_public_id = $2 LIMIT 1',
+    [userId, earlier.proof_public_id],
+  );
+  return stillUsed.rowCount === 0 ? earlier.proof_public_id : null;
+}
+
 export async function resolveExpense(userId, expenseId, { action, fields = {} }, { storageClient } = {}) {
   const pool = getPool();
   const client = await pool.connect();
@@ -615,6 +678,17 @@ export async function resolveExpense(userId, expenseId, { action, fields = {} },
 
     const userMeta = await fetchUserMeta(client, userId);
     const maxAmount = Number(process.env.MAX_AMOUNT || 1000000);
+
+    if (action === 'keep_new') {
+      const unusedPhoto = await replaceEarlier(client, userId, existing, {
+        timezone: userMeta.timezone,
+        confirmReceipt: fields.confirmReceipt,
+      });
+      const kept = await fetchExpenseRow(client, userId, expenseId);
+      await client.query('COMMIT');
+      if (unusedPhoto && storageClient) await storageClient.destroy(unusedPhoto).catch(() => {});
+      return { expense: formatExpense(kept) };
+    }
 
     let nextAmount = existing.amount !== null ? Number(existing.amount) : null;
     if (fields.amount !== undefined) {

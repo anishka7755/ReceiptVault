@@ -29,7 +29,7 @@ export function describeReview(item) {
   const suggested = item.suggestedAmount ? formatINR(item.suggestedAmount.value) : '';
 
   if (item.status === 'DUPLICATE_FLAGGED') {
-    if (!item.earlier) return 'The earlier entry is gone. Keep this one or discard it.';
+    if (!item.earlier) return 'It looked like a duplicate.';
     const { amount, rest } = describeEarlier(item.earlier);
     return item.reviewReason === 'EXACT_PROOF'
       ? `This receipt is already saved with the ${amount}entry${rest}.`
@@ -47,7 +47,7 @@ export function describeReview(item) {
         ? `${said}Confirm ${suggested}, or edit it if that is wrong.`
         : `${said}Enter the amount to record it.`;
     case 'MISSING_DATE':
-      return 'No date was given. Choose the date to record it.';
+      return 'No date was given. It counts on the day you added it until you choose one.';
     case 'SUSPICIOUS_DATE':
       return `${said}The date is in the future or over 5 years old. Check it.`;
     case 'CURRENCY_MISMATCH':

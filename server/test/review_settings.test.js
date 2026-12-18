@@ -131,6 +131,40 @@ describe('C09 review, CSV, settings and deletion', () => {
     expect(res.body.expense).toMatchObject({ status: 'LOGGED', amount: '75.50', reviewReasons: [] });
   });
 
+  it('keeps the new entry instead, with the receipt and category of the earlier one', async () => {
+    const food = (await call(user, 'get', '/categories')).body.categories[0];
+    const photo = { has_proof: true, proof_url: 'fake://1', proof_public_id: 'keep-1' };
+    const original = await insert(user, { ...photo, image_sha256: 'c'.repeat(64), category_id: food.id });
+    const copy = { status: 'DUPLICATE_FLAGGED', review_reasons: ['NEAR_DUPLICATE'], duplicate_of: original };
+    const id = await insert(user, copy);
+    const third = await insert(user, copy);
+
+    expect((await call(other, 'post', `/expenses/${id}/resolve`, { action: 'keep_new' })).status).toBe(404);
+    const res = await call(user, 'post', `/expenses/${id}/resolve`, { action: 'keep_new' });
+    expect(res.body.expense).toMatchObject({
+      id,
+      status: 'LOGGED',
+      hasProof: true,
+      duplicateOf: null,
+      category: { id: food.id },
+    });
+    expect((await call(user, 'get', `/expenses/${original}`)).status).toBe(404);
+    expect((await call(user, 'get', `/expenses/${third}`)).body.duplicateOf.id).toBe(id);
+    expect(storage.calls.destroyedIds).not.toContain('keep-1');
+
+    const logged = await call(user, 'post', `/expenses/${id}/resolve`, { action: 'keep_new' });
+    expect(logged.status).toBe(409);
+  });
+
+  it('removes the photo of a replaced entry when the new one has its own', async () => {
+    const proof = (n) => ({ has_proof: true, proof_url: 'fake://x', proof_public_id: `swap-${n}`, image_sha256: String(n).repeat(64) });
+    const original = await insert(user, proof(1));
+    const id = await insert(user, { ...proof(2), status: 'DUPLICATE_FLAGGED', review_reasons: ['NEAR_DUPLICATE'], duplicate_of: original });
+    await call(user, 'post', `/expenses/${id}/resolve`, { action: 'keep_new' });
+    expect(storage.calls.destroyedIds).toContain('swap-1');
+    expect(storage.calls.destroyedIds).not.toContain('swap-2');
+  });
+
   it('logs "not a receipt" only when the user confirms', async () => {
     const id = await held(['NOT_A_RECEIPT']);
     const resolve = (fields) =>
@@ -203,7 +237,8 @@ describe('C09 review, CSV, settings and deletion', () => {
 
     const done = await call(leaver, 'delete', '/me', body);
     expect(done.status).toBe(204);
-    expect(storage.calls.destroyedIds.sort()).toEqual(['photo-1', 'photo-2']);
+    const deleted = storage.calls.destroyedIds.filter((photo) => photo.startsWith('photo-'));
+    expect(deleted.sort()).toEqual(['photo-1', 'photo-2']);
     for (const table of ['expenses', 'categories', 'refresh_tokens']) {
       const left = await getPool().query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [leaver.id]);
       expect(left.rowCount).toBe(0);

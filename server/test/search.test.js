@@ -63,6 +63,11 @@ describe('C08 GET /api/expenses', () => {
       );
     }
     await pool.query(
+      `UPDATE expenses SET duplicate_of = (SELECT id FROM expenses WHERE user_id = $1 AND merchant = 'Tiffin House')
+       WHERE user_id = $1 AND status = 'DUPLICATE_FLAGGED'`,
+      [userA.id],
+    );
+    await pool.query(
       `INSERT INTO expenses (user_id, merchant, amount, expense_date, source)
        VALUES ($1, 'Tiffin Secret', 450, '2025-11-26', 'text')`,
       [userB.id],
@@ -84,7 +89,8 @@ describe('C08 GET /api/expenses', () => {
       total: 7,
       page: 1,
       pageSize: 20,
-      loggedTotal: '2090.00', // 450 + 1250 + 90 + 300
+      amountTotal: '2190.00', // 450 + 1250 + 90 + 300, and 100 in Review
+      pendingTotal: '100.00',
       interpreted: [],
       closeMatches: [],
     });

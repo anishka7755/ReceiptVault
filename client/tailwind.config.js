@@ -36,6 +36,7 @@ export default {
         'over-budget-text': '#A53C02',
         'over-budget-container': '#FFEDE7',
         'on-over-budget-container': '#7E2C00',
+        'review-dot': '#DB9600',
         'review-badge': '#FCE7B8',
         'on-review-badge': '#3C2F07',
         success: '#2A4E34',

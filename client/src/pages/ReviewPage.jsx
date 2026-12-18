@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
+import DuplicateChoice from '../components/DuplicateChoice.jsx';
 import EditExpenseModal from '../components/EditExpenseModal.jsx';
 import ExpenseModal from '../components/ExpenseModal.jsx';
 import { apiFetch, mapClientError } from '../lib/api.js';
@@ -14,9 +15,14 @@ const PRIMARY = `${BUTTON} bg-lime-accent text-on-lime-accent hover:bg-lime-hove
 const SECONDARY = `${BUTTON} bg-surface-container-lowest text-on-card border border-outline hover:bg-surface-container`;
 const AMOUNT_REASONS = ['MISSING_AMOUNT', 'UNGROUNDED_AMOUNT'];
 
+const RESOLVED = {
+  discard: 'Removed.',
+  keep_both: 'Kept both.',
+  keep_new: 'Kept the new one. The earlier entry is gone.',
+};
+
 /** The one obvious next step for an entry. */
 function mainAction(item) {
-  if (item.status === 'DUPLICATE_FLAGGED') return { kind: 'keep', label: 'Keep both' };
   if (item.suggestedAmount && AMOUNT_REASONS.includes(item.reviewReason)) {
     return { kind: 'confirm', label: `Confirm ${formatINR(item.suggestedAmount.value)}` };
   }
@@ -58,7 +64,7 @@ function InlineAnswer({ kind, today, busy, onSave, onCancel }) {
   );
 }
 
-function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProof }) {
+function ReviewCard({ item, today, timezone, busy, onAnswer, onResolve, onEdit, onViewProof }) {
   const [mode, setMode] = useState(null); // null | 'amount' | 'date' | 'discard'
   const action = mainAction(item);
   const amount = item.amount ?? item.suggestedAmount?.value;
@@ -72,13 +78,19 @@ function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProo
     if (action.kind === 'confirm') {
       const isUsual = item.suggestedAmount.from === 'usual';
       onAnswer(item, isUsual ? 'amount' : 'confirm_amount', item.suggestedAmount.value);
-    } else if (action.kind === 'keep' && item.amount && item.expenseDate) {
-      onResolve(item, 'keep_both');
     } else if (action.kind === 'amount' || action.kind === 'date') {
       setMode(action.kind);
     } else {
       onEdit(item);
     }
+  }
+
+  const isDuplicate = item.status === 'DUPLICATE_FLAGGED';
+
+  function handleDuplicate(choice) {
+    // Keeping both needs an amount and a date, so a form asks for what is missing
+    if (choice === 'keep_both' && !(item.amount && item.expenseDate)) onEdit(item);
+    else onResolve(item, choice);
   }
 
   return (
@@ -97,7 +109,17 @@ function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProo
         <h2 className="font-title text-title-md text-on-card">{heading.join(' · ')}</h2>
         <p className="font-body text-body-lg text-on-surface-variant">{describeReview(item)}</p>
       </div>
-      <footer className="flex flex-wrap items-center gap-gutter-sm">
+      {isDuplicate && (
+        <DuplicateChoice
+          expense={item}
+          earlier={item.earlier}
+          timezone={timezone}
+          busy={busy}
+          onViewEarlier={() => onViewProof(item.earlier)}
+          onChoose={handleDuplicate}
+        />
+      )}
+      <footer className={`${isDuplicate ? 'hidden' : 'flex'} flex-wrap items-center gap-gutter-sm`}>
         {(mode === 'amount' || mode === 'date') && (
           <InlineAnswer
             kind={mode}
@@ -109,7 +131,9 @@ function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProo
         )}
         {mode === 'discard' && (
           <>
-            <span className="font-body text-body-md text-on-card">Discard this entry for good?</span>
+            <span className="font-body text-body-md text-on-card">
+              Discard this entry for good?
+            </span>
             <button
               type="button"
               disabled={busy}
@@ -118,7 +142,12 @@ function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProo
             >
               Yes, discard
             </button>
-            <button type="button" disabled={busy} onClick={() => setMode(null)} className={SECONDARY}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setMode(null)}
+              className={SECONDARY}
+            >
               Keep it
             </button>
           </>
@@ -129,7 +158,12 @@ function ReviewCard({ item, today, busy, onAnswer, onResolve, onEdit, onViewProo
               {action.label}
             </button>
             {action.kind === 'confirm' && (
-              <button type="button" disabled={busy} onClick={() => onEdit(item)} className={SECONDARY}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onEdit(item)}
+                className={SECONDARY}
+              >
                 Edit
               </button>
             )}
@@ -241,10 +275,11 @@ export default function ReviewPage() {
 
   const handleAnswer = (item, field, value) =>
     // A follow-up question shows as the next step on the same card.
-    run(item, 'answer', { field, value }, (reply) => (reply.kind === 'question' ? '' : reply.message));
+    run(item, 'answer', { field, value }, (reply) =>
+      reply.kind === 'question' ? '' : reply.message,
+    );
 
-  const handleResolve = (item, action) =>
-    run(item, 'resolve', { action }, () => (action === 'discard' ? 'Discarded.' : 'Kept both.'));
+  const handleResolve = (item, action) => run(item, 'resolve', { action }, () => RESOLVED[action]);
 
   return (
     <div className="max-w-5xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-xl">
@@ -313,6 +348,7 @@ export default function ReviewPage() {
               key={`${item.id}-${item.reviewReasons.join()}`}
               item={item}
               today={today}
+              timezone={user?.timezone}
               busy={busyId === item.id}
               onAnswer={handleAnswer}
               onResolve={handleResolve}

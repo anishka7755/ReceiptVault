@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CategoriesModal from '../components/CategoriesModal.jsx';
 import PillSelect from '../components/PillSelect.jsx';
+import { ReviewDot, ReviewDotKey, isPending } from '../components/ReviewDot.jsx';
 import { apiFetch } from '../lib/api.js';
 import { formatINR, formatMonthLabel, formatShortDate, formatShortMonth } from '../lib/format.js';
 
@@ -109,7 +110,7 @@ export default function AnalyticsPage() {
     let running = 0;
     return daily.map((d) => {
       running += Number(d.total || 0);
-      return { date: d.date, cumulative: running };
+      return { date: d.date, cumulative: running, pending: d.pending };
     });
   }, [trends]);
 
@@ -163,7 +164,7 @@ export default function AnalyticsPage() {
       { key: 'evening', label: 'Evening', total: tod.evening, muted: false },
       { key: 'night', label: 'Night', total: tod.night, muted: false },
       { key: 'unknown', label: 'Unknown', total: tod.unknown, muted: true },
-    ];
+    ].map((item) => ({ ...item, pending: patterns?.timeOfDayPending?.[item.key] }));
   }, [patterns]);
 
   const todMax = useMemo(() => {
@@ -242,6 +243,8 @@ export default function AnalyticsPage() {
         </div>
       )}
 
+      <ReviewDotKey when={[...(trends?.monthly ?? []), ...categories].some(isPending)} />
+
       {/* Daily Line & Six-Month Bars */}
       <div className="rv-rise rv-stagger-2 grid grid-cols-1 lg:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
         {/* Daily Line Chart */}
@@ -255,7 +258,7 @@ export default function AnalyticsPage() {
           {cumulativeTotal === 0 ? (
             <div className="h-36 lg:h-44 flex items-center justify-center rounded-xl bg-surface-container px-gutter-md">
               <p className="font-body text-body-md text-on-surface-variant text-center">
-                No logged spending in {formatMonthLabel(selectedMonth)} yet.
+                No spending in {formatMonthLabel(selectedMonth)} yet.
               </p>
             </div>
           ) : (
@@ -293,6 +296,22 @@ export default function AnalyticsPage() {
                 points={svgPoints}
               />
               <circle cx="380" cy={lastPointY} r="5" fill="#1F5C3C" />
+              {/* Days that include an entry to review */}
+              {cumulativeDaily.map((point, i) =>
+                isPending(point) ? (
+                  <circle
+                    key={point.date}
+                    cx={20 + (i / Math.max(1, cumulativeDaily.length - 1)) * 360}
+                    cy={130 - (point.cumulative / dailyMax) * 96}
+                    r="5"
+                    fill="#DB9600"
+                    stroke="#fff"
+                    strokeWidth="1.5"
+                  >
+                    <title>{`${formatShortDate(point.date)}: includes entries to review`}</title>
+                  </circle>
+                ) : null,
+              )}
             </svg>
           )}
           <div className="flex justify-between font-label text-label-sm text-on-surface-variant tabular-nums">
@@ -327,6 +346,7 @@ export default function AnalyticsPage() {
                   className="flex flex-col items-center gap-gutter-xs h-full justify-end"
                   title={`${formatMonthLabel(m.month)}: ${formatINR(m.total)}`}
                 >
+                  <ReviewDot when={isPending(m)} />
                   <div
                     className={`rv-vbar w-full rounded-md ${
                       isSelected
@@ -378,7 +398,8 @@ export default function AnalyticsPage() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-20 text-right font-body text-body-md tabular-nums">
+                  <span className="w-[100px] inline-flex items-center justify-end gap-gutter-xs font-body text-body-md tabular-nums">
+                    <ReviewDot when={isPending(item)} />
                     {formatINR(item.total)}
                   </span>
                 </div>
@@ -388,7 +409,7 @@ export default function AnalyticsPage() {
           <p className="font-body text-body-md text-on-surface-variant">
             {Number(topDay.total) > 0
               ? `Highest spending day: ${topDay.day} (${formatINR(topDay.total)}).`
-              : 'No logged expenses in this month yet.'}
+              : 'No expenses in this month yet.'}
           </p>
         </section>
 
@@ -418,10 +439,11 @@ export default function AnalyticsPage() {
                     />
                   </div>
                   <span
-                    className={`w-20 text-right font-body text-body-md tabular-nums ${
+                    className={`w-[100px] inline-flex items-center justify-end gap-gutter-xs font-body text-body-md tabular-nums ${
                       item.muted ? 'text-on-surface-variant' : ''
                     }`}
                   >
+                    <ReviewDot when={isPending(item)} />
                     {formatINR(item.total)}
                   </span>
                 </div>
@@ -504,10 +526,11 @@ export default function AnalyticsPage() {
                       {isOver ? ' (Over)' : ''}
                     </span>
                     <span
-                      className={`tabular-nums shrink-0 ${
+                      className={`inline-flex items-center gap-gutter-xs tabular-nums shrink-0 ${
                         isOver ? 'text-over-budget-text' : 'text-on-surface-variant'
                       }`}
                     >
+                      <ReviewDot when={isPending(cat)} />
                       {limitNum !== null
                         ? `${formatINR(cat.spent)} / ${formatINR(cat.limit)}`
                         : `${formatINR(cat.spent)} (no limit)`}

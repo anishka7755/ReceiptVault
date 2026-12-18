@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { ReviewDot, isPending } from '../components/ReviewDot.jsx';
 import SuggestionsCard from '../components/SuggestionsCard.jsx';
 import { ApiError, apiFetch } from '../lib/api.js';
 import { formatINR, formatShortDate, formatShortMonth, getCategoryIcon } from '../lib/format.js';
@@ -18,16 +19,14 @@ function periodEntryLabel(period, monthStr) {
   return 'all time';
 }
 
-/** "+ ₹1,250 and 2 without an amount waiting in Review", or null when nothing is waiting. */
-function waitingText(waiting) {
-  const hasAmount = Number(waiting?.amount) > 0;
-  const missing = waiting?.withoutAmount || 0;
-  if (!hasAmount && !missing) return null;
+/** What in the total still needs a check, or null. The amount is already part of "Spent". */
+function pendingText(pending) {
+  const missing = pending?.withoutAmount || 0;
   const parts = [
-    hasAmount && `+ ${formatINR(waiting.amount)}`,
-    missing > 0 && `${missing} without an amount`,
+    Number(pending?.amount) > 0 && `Includes ${formatINR(pending.amount)} to review`,
+    missing > 0 && `${missing} more ${missing === 1 ? 'has' : 'have'} no amount yet`,
   ].filter(Boolean);
-  return `${parts.join(' and ')} waiting in Review`;
+  return parts.length > 0 ? parts.join('. ') : null;
 }
 
 function DashboardSkeleton() {
@@ -232,12 +231,13 @@ export default function DashboardPage() {
                   {summary.entryCount === 1 ? 'entry' : 'entries'}{' '}
                   {periodEntryLabel(period, summary.month)}
                 </p>
-                {waitingText(summary.waiting) && (
+                {pendingText(summary.pending) && (
                   <Link
                     to="/app/review"
-                    className="self-start inline-flex items-center font-label text-label-lg text-lime-accent underline underline-offset-4 decoration-lime-accent/40 hover:decoration-lime-accent min-h-[44px]"
+                    className="self-start inline-flex items-center gap-gutter-sm font-label text-label-lg text-review-badge underline underline-offset-4 decoration-review-badge/40 hover:decoration-review-badge min-h-[44px]"
                   >
-                    {waitingText(summary.waiting)}
+                    <ReviewDot onDark label="To review" />
+                    {pendingText(summary.pending)}
                   </Link>
                 )}
               </div>
@@ -443,12 +443,13 @@ export default function DashboardPage() {
                             )}
                           </div>
                           <span
-                            className={`tabular-nums ${
+                            className={`inline-flex items-center gap-gutter-xs tabular-nums ${
                               isOver
                                 ? 'font-label text-label-lg text-over-budget-text'
                                 : 'font-body text-body-md text-on-surface-variant'
                             }`}
                           >
+                            <ReviewDot when={isPending(cat)} />
                             {limitNum !== null
                               ? `${formatINR(cat.spent)} / ${formatINR(cat.limit)}`
                               : `${formatINR(cat.spent)} (no limit)`}
@@ -524,7 +525,8 @@ export default function DashboardPage() {
                         </span>
                       </div>
                       <div className="flex flex-col items-end shrink-0">
-                        <span className="font-title text-title-sm text-on-card tabular-nums">
+                        <span className="inline-flex items-center gap-gutter-xs font-title text-title-sm text-on-card tabular-nums">
+                          <ReviewDot when={Boolean(entry.needsReview)} label="Needs review" />
                           {formatINR(entry.amount)}
                         </span>
                         {entry.hasProof ? (

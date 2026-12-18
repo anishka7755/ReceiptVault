@@ -56,6 +56,8 @@ The owner approved the defaults and added UX, design and feature requests. 00_SP
 - A5. If the file cannot be stored but can be read, the expense is recorded without proof and the reply says so.
 
 - D8. The CSV download is removed from the app (owner request, 2026-12-18). The API stays for data requests. Budgets and trends is now called Analytics.
+- A6. Entries in Review count in every total as soon as they have an amount, marked with a yellow dot (owner request, 2026-12-18). It replaces "LOGGED counts toward every total" in 00_SPEC_2.md. With no date they count on the day they were added. A suspected duplicate does not count while its earlier entry exists, so one payment never counts twice. Suggestions and habits still learn from LOGGED entries only.
+- A7. A suspected duplicate shows both entries side by side with every choice: paid again (keep both), keep the earlier one, keep the new one (it takes over the earlier receipt and category), and view the earlier entry.
 - D7. The owner asked for a premium refinement of the whole design on 2026-12-18. DESIGN.md "Refinement" describes it and overrides docs/design/ and D4 where they differ.
 - D5. Only the public home page shows small "Made with ❤️ by Anishka" in its footer: bottom right from 640px, centred on phone widths, positioned so ReceiptVault does not move. No other page or state shows it.
 - D6. The home page mobile menu opens from the side (left drawer), never from the top.

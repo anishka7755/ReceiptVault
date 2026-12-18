@@ -47,11 +47,11 @@ async function mockAuthAndAnalytics(page, { reviewCount = 3 } = {}) {
         proofPercent: period === 'past_week' ? 50 : 72,
         entryCount: period === 'past_week' ? 4 : 25,
         reviewCount,
-        waiting: reviewCount
-          ? { amount: '1250.00', withoutAmount: 2 }
-          : { amount: '0.00', withoutAmount: 0 },
+        pending: reviewCount
+          ? { amount: '1250.00', count: 2, withoutAmount: 2 }
+          : { amount: '0.00', count: 0, withoutAmount: 0 },
         categories: [
-          { id: 'c1', name: 'Food', color: '#2A4E34', spent: '6240.00', limit: '7000.00' },
+          { id: 'c1', name: 'Food', color: '#2A4E34', spent: '6240.00', pending: '1250.00', limit: '7000.00' },
           { id: 'c2', name: 'Shopping', color: '#D9482B', spent: '4870.00', limit: '4000.00' },
           { id: null, name: 'Uncategorized', color: null, spent: '500.00', limit: null },
         ],
@@ -86,7 +86,7 @@ async function mockAuthAndAnalytics(page, { reviewCount = 3 } = {}) {
           { month: '2026-08', total: '9500.00' },
           { month: '2026-09', total: '14000.00' },
           { month: '2026-10', total: '16000.00' },
-          { month: '2026-11', total: '18420.00' },
+          { month: '2026-11', total: '18420.00', pending: '1250.00' },
         ],
       }),
     });
@@ -151,7 +151,7 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await expect(page.getByText('3 entries waiting')).toBeVisible();
     await expect(page.getByText('₹18,420')).toBeVisible();
     await expect(
-      page.getByRole('link', { name: '+ ₹1,250 and 2 without an amount waiting in Review' }),
+      page.getByRole('link', { name: 'Includes ₹1,250 to review. 2 more have no amount yet' }),
     ).toHaveAttribute('href', '/app/review');
     await expect(page.getByText('Tiffin House')).toBeVisible();
 
@@ -172,7 +172,7 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await page.goto('/app', { waitUntil: 'networkidle' });
 
     await expect(page.getByLabel('Review reminder')).toHaveCount(0);
-    await expect(page.getByText(/waiting in Review/)).toHaveCount(0);
+    await expect(page.getByText(/to review/)).toHaveCount(0);
   });
 
   test('filters budget bars only and renders trends and patterns on /app/analytics', async ({
@@ -186,6 +186,10 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await expect(page.getByText('Shopping (Over)')).toBeVisible();
     await expect(page.getByText('Highest spending day: Sat (₹4,320).')).toBeVisible();
     await expect(page.getByText('Most spending recorded in evening (₹6,780).')).toBeVisible();
+
+    // Yellow dots: the month, the category and the key
+    await expect(page.getByRole('img', { name: 'Includes entries to review' })).toHaveCount(2);
+    await expect(page.getByText('Includes entries you have not reviewed yet.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Over budget' }).click();
     await expect(page.getByText('Shopping (Over)')).toBeVisible();

@@ -305,10 +305,7 @@ export default function LandingPage() {
           <FeatureTabs />
         </section>
 
-        <section
-          id="questions"
-          className="bg-surface-container py-[56px] md:py-[96px]"
-        >
+        <section id="questions" className="bg-surface-container py-[56px] md:py-[96px]">
           <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
               <h2 className={`${HEADING} text-on-surface`}>Questions</h2>

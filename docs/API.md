@@ -38,14 +38,14 @@ Any intake reply may have "notice": the expense was recorded but its file could 
 
 ## Expenses
 - Expense: {id, amount, currency, merchant, category, categorySource, note, expenseDate, expenseTime, loggedAt, source, hasProof, status, reviewReason, reviewReasons, duplicateOf, updatedAt}
-- GET /expenses?q&from&to&categoryId(uuid|none)&status=all|LOGGED|NEEDS_REVIEW|DUPLICATE_FLAGGED&proof=yes|no&min&max&sort=date|amount|logged&order=asc|desc&page=1&pageSize=20 (max 100) -> {items,total,page,pageSize,loggedTotal,interpreted:[{kind,label,text}],closeMatches}; status defaults to all; q rules in SEARCH.md; newest first lists entries with no date first; closeMatches is a list of Expense (max 5), filled only when total is 0
+- GET /expenses?q&from&to&categoryId(uuid|none)&status=all|LOGGED|NEEDS_REVIEW|DUPLICATE_FLAGGED&proof=yes|no&min&max&sort=date|amount|logged&order=asc|desc&page=1&pageSize=20 (max 100) -> {items,total,page,pageSize,amountTotal,pendingTotal,interpreted:[{kind,label,text}],closeMatches}; status defaults to all; q rules in SEARCH.md; newest first lists entries with no date first; closeMatches is a list of Expense (max 5), filled only when total is 0
 - GET /expenses/:id/proof -> image or PDF bytes (owner only, Cache-Control private)
 - POST /expenses/:id/proof multipart image -> {expense}; only if hasProof false; no model call; 409 with duplicateOf if the hash already exists
 - GET /expenses/review -> {items,count}; each item is an Expense plus earlier (the Expense it repeats, or null) and suggestedAmount ({value, from:"usual"|"read"} or null)
 - GET /expenses/:id -> {expense, events, duplicateOf}
 - PATCH /expenses/:id {amount?,merchant?,categoryId?,expenseDate?,expenseTime?,note?} -> {expense}; re-runs rules; categorySource becomes user
 - POST /expenses/:id/answer {field,value} -> Reply
-- POST /expenses/:id/resolve {action:"log"|"keep_both"|"discard", fields?} -> {expense|null}. log: NEEDS_REVIEW with valid fields; may return duplicate (409 CONFLICT with duplicateOf; the values are kept and the entry becomes DUPLICATE_FLAGGED). NOT_A_RECEIPT needs fields.confirmReceipt true. keep_both: only DUPLICATE_FLAGGED, needs amount and date, sets dup_override. discard: delete
+- POST /expenses/:id/resolve {action:"log"|"keep_both"|"keep_new"|"discard", fields?} -> {expense|null}. log: NEEDS_REVIEW with valid fields; may return duplicate (409 CONFLICT with duplicateOf; the values are kept and the entry becomes DUPLICATE_FLAGGED). NOT_A_RECEIPT needs fields.confirmReceipt true. keep_both: only DUPLICATE_FLAGGED, needs amount and date, sets dup_override. keep_new: only DUPLICATE_FLAGGED with an amount and date; deletes the earlier entry and takes its receipt and category if this one has none; 409 if the earlier one is gone. discard: delete
 - DELETE /expenses/:id -> 204 (used by Undo). Removes image only if unshared
 
 ## Suggestions and habits
@@ -61,10 +61,11 @@ Any intake reply may have "notice": the expense was recorded but its file could 
 - GET /settings ; PATCH /settings {timezone?,displayName?,suggestionsEnabled?,habitsEnabled?} -> {settings:{timezone,currency,displayName,suggestionsEnabled,habitsEnabled}}
 - DELETE /me {password, confirm:"DELETE"} -> 204; deletes images, then the account and all its rows; on image failure return 502 and keep rows; a wrong password is 400 VALIDATION
 
-## Analytics (LOGGED only)
-- GET /analytics/summary?period=this_month|past_week|past_month|all&month -> {spent,budgetTotal,budgetRemaining,proofPercent,entryCount,reviewCount,waiting:{amount,withoutAmount},categories:[{id,name,spent,limit}]} (includes Uncategorized; budgetRemaining = chosen or current month limits minus spend in budgeted categories; waiting = NEEDS_REVIEW entries in the period or with no date, never part of spent and without possible duplicates; period changes spent, entryCount, proofPercent and waiting only; past_week = last 7 days, past_month = last 30)
-- GET /analytics/trends?month -> {daily:[{date,total}],monthly:[{month,total}] (last 6, zeros filled)}
-- GET /analytics/patterns?from&to -> {dayOfWeek:[7], timeOfDay:{morning,afternoon,evening,night,unknown}}
+## Analytics (what counts: 01_SPEC_CHANGES.md A6)
+Every total comes with pending, the part of it that is still in Review. It is already included, never added on top.
+- GET /analytics/summary?period=this_month|past_week|past_month|all&month -> {spent,budgetTotal,budgetRemaining,proofPercent,entryCount,reviewCount,pending:{amount,count,withoutAmount},categories:[{id,name,spent,pending,limit}]} (includes Uncategorized; budgetRemaining = chosen or current month limits minus spend in budgeted categories; period changes spent, entryCount, proofPercent and pending only; past_week = last 7 days, past_month = last 30)
+- GET /analytics/trends?month -> {daily:[{date,total,pending}],monthly:[{month,total,pending}] (last 6, zeros filled)}
+- GET /analytics/patterns?from&to -> {dayOfWeek:[7 x {day,total,pending}], timeOfDay:{morning,afternoon,evening,night,unknown}, timeOfDayPending:{same keys}}
 
 ## Export
 Not linked from the app since 2026-12-18 (owner request); kept for data requests (LAUNCH.md).

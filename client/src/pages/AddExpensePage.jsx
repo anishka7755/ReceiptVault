@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import AttachMenu from '../components/AttachMenu.jsx';
+import DuplicateChoice from '../components/DuplicateChoice.jsx';
 import EditExpenseModal from '../components/EditExpenseModal.jsx';
-import Modal from '../components/Modal.jsx';
+import ExpenseModal from '../components/ExpenseModal.jsx';
 import SharedDateQuestion from '../components/SharedDateQuestion.jsx';
 import VoiceBar from '../components/VoiceBar.jsx';
 import { ApiError, apiFetch, mapClientError } from '../lib/api.js';
-import { formatFullDate, formatINR } from '../lib/format.js';
-import { formatFileSize, isPdf, prepareReceiptFile, validateReceiptFile } from '../lib/receiptFile.js';
+import { useAuth } from '../lib/authContext.jsx';
+import { formatINR } from '../lib/format.js';
+import {
+  formatFileSize,
+  isPdf,
+  prepareReceiptFile,
+  validateReceiptFile,
+} from '../lib/receiptFile.js';
 import { reasonLabel } from '../lib/reviewReasons.js';
 import { useRecorder } from '../lib/useRecorder.js';
 
 const MAX_NOTE_CHARS = 1000;
+
+const DUPLICATE_OUTCOMES = {
+  kept_both: 'Kept both entries.',
+  discard: 'Kept the earlier one. The new entry is gone.',
+  keep_new: 'Kept the new one. The earlier entry is gone.',
+};
 
 /** Turns one server reply into chat messages. Several expenses become one message each. */
 function toMessages(reply) {
@@ -31,49 +44,8 @@ function toMessages(reply) {
   return [...messages, ...notice];
 }
 
-
-function DuplicateEarlierModal({ duplicateOf, onClose }) {
-  return (
-    <Modal title="Earlier entry" onClose={onClose}>
-      <dl className="grid grid-cols-2 gap-gutter-sm bg-surface rounded-xl border border-outline-variant p-gutter-md">
-        <div>
-          <dt className="font-label text-label-sm text-on-surface-variant">Amount</dt>
-          <dd className="font-title text-title-md text-on-surface tabular-nums">
-            {duplicateOf?.amount ? formatINR(duplicateOf.amount) : '—'}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-label text-label-sm text-on-surface-variant">Date</dt>
-          <dd className="font-body text-body-md text-on-surface">
-            {formatFullDate(duplicateOf?.expenseDate)}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-label text-label-sm text-on-surface-variant">Place</dt>
-          <dd className="font-body text-body-md text-on-surface break-words">
-            {duplicateOf?.merchant || '—'}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-label text-label-sm text-on-surface-variant">Category</dt>
-          <dd className="font-body text-body-md text-on-surface">
-            {duplicateOf?.category?.name || 'Uncategorized'}
-          </dd>
-        </div>
-        {duplicateOf?.note && (
-          <div className="col-span-2">
-            <dt className="font-label text-label-sm text-on-surface-variant">Note</dt>
-            <dd className="font-body text-body-md text-on-surface break-words">
-              {duplicateOf.note}
-            </dd>
-          </div>
-        )}
-      </dl>
-    </Modal>
-  );
-}
-
 export default function AddExpensePage() {
+  const { user } = useAuth();
   const location = useLocation();
   const [messages, setMessages] = useState(() => {
     const state = location.state;
@@ -171,9 +143,7 @@ export default function AddExpensePage() {
   const appendReply = (reply) => toMessages(reply).forEach(appendMessage);
 
   function updateMessageState(id, patch) {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-    );
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   }
 
   function handleSelectFile(file) {
@@ -381,14 +351,26 @@ export default function AddExpensePage() {
     }
   }
 
-  async function handleDiscard(msgId, expenseId) {
+  async function handleResolve(msgId, expense, action) {
     setBusyActionId(msgId);
     try {
-      await apiFetch(`/expenses/${expenseId}/resolve`, {
+      const res = await apiFetch(`/expenses/${expense.id}/resolve`, {
         method: 'POST',
-        body: JSON.stringify({ action: 'discard' }),
+        body: JSON.stringify({ action }),
       });
-      updateMessageState(msgId, { resolvedState: 'discarded' });
+      updateMessageState(msgId, { resolvedState: action });
+      if (res?.expense) {
+        appendMessage({
+          type: 'reply',
+          reply: {
+            kind: 'logged',
+            message: `Kept the new one ✓ ${formatINR(res.expense.amount)}${res.expense.merchant ? ` at ${res.expense.merchant}` : ''}`,
+            expense: res.expense,
+            actions: ['undo', 'edit'],
+          },
+          resolvedState: null,
+        });
+      }
     } catch (err) {
       setComposerError(mapClientError(err));
     } finally {
@@ -403,7 +385,8 @@ export default function AddExpensePage() {
           Add expense
         </h1>
         <p className="font-body text-body-lg text-on-surface-variant">
-          Send a receipt photo, type what you spent, or say it. ReceiptVault records it and asks only if something is unclear.
+          Send a receipt photo, type what you spent, or say it. ReceiptVault records it and asks
+          only if something is unclear.
         </p>
       </header>
 
@@ -420,14 +403,16 @@ export default function AddExpensePage() {
         <div className="flex flex-col gap-gutter-md min-h-[220px]" aria-live="polite">
           {messages.length === 0 && !isPending && (
             <div className="rounded-xl bg-surface border border-dashed border-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-xs">
-              <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+              <span
+                className="material-symbols-outlined text-title-lg text-primary"
+                aria-hidden="true"
+              >
                 receipt_long
               </span>
-              <p className="font-title text-title-sm text-on-surface">
-                Ready when you are
-              </p>
+              <p className="font-title text-title-sm text-on-surface">Ready when you are</p>
               <p className="font-body text-body-md text-on-surface-variant max-w-md">
-                Type or say one or more expenses, like &ldquo;chai 20, samosa 30 and auto 80 today&rdquo;, or add a receipt photo or PDF.
+                Type or say one or more expenses, like &ldquo;chai 20, samosa 30 and auto 80
+                today&rdquo;, or add a receipt photo or PDF.
               </p>
             </div>
           )}
@@ -452,7 +437,10 @@ export default function AddExpensePage() {
                 >
                   <div className="flex items-center gap-gutter-md">
                     <div className="w-14 h-14 rounded-lg bg-secondary-dark flex items-center justify-center shrink-0 overflow-hidden">
-                      <span className="material-symbols-outlined text-title-lg text-lime-accent" aria-hidden="true">
+                      <span
+                        className="material-symbols-outlined text-title-lg text-lime-accent"
+                        aria-hidden="true"
+                      >
                         receipt_long
                       </span>
                     </div>
@@ -461,7 +449,8 @@ export default function AddExpensePage() {
                         {msg.fileName}
                       </span>
                       <span className="font-body text-body-md text-on-sidebar-muted">
-                        {/\.pdf$/i.test(msg.fileName) ? 'PDF' : 'Photo'} · {formatFileSize(msg.fileSize)}
+                        {/\.pdf$/i.test(msg.fileName) ? 'PDF' : 'Photo'} ·{' '}
+                        {formatFileSize(msg.fileSize)}
                       </span>
                     </div>
                   </div>
@@ -594,9 +583,7 @@ export default function AddExpensePage() {
                       </p>
                     )}
                     {resolvedState === 'answered' && (
-                      <p className="font-body text-body-md text-on-surface-variant">
-                        Answered.
-                      </p>
+                      <p className="font-body text-body-md text-on-surface-variant">Answered.</p>
                     )}
                     {!resolvedState && (
                       <>
@@ -656,49 +643,29 @@ export default function AddExpensePage() {
                 return (
                   <div
                     key={msg.id}
-                    className="rv-msg self-start max-w-md bg-review-badge text-on-review-badge rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
+                    className="rv-msg self-start w-full max-w-lg bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md"
                   >
-                    <div className="flex items-center gap-gutter-xs">
-                      <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                        content_copy
-                      </span>
-                      <span className="font-title text-title-sm">Possible duplicate detected</span>
-                    </div>
-                    <p className="font-body text-body-md">{reply.message}</p>
-                    {resolvedState === 'kept_both' && (
-                      <p className="font-body text-body-md">Kept both entries.</p>
-                    )}
-                    {resolvedState === 'discarded' && (
-                      <p className="font-body text-body-md">Discarded this duplicate.</p>
-                    )}
-                    {!resolvedState && (
-                      <div className="flex flex-wrap items-center gap-gutter-sm">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleKeepBoth(msg.id, expense)}
-                          className="inline-flex items-center justify-center rounded-full bg-sidebar text-on-sidebar px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] hover:opacity-90 disabled:opacity-60"
-                        >
-                          <span>Keep both</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleDiscard(msg.id, expense.id)}
-                          className="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] hover:bg-surface-container disabled:opacity-60"
-                        >
-                          <span>Discard</span>
-                        </button>
-                        {reply.duplicateOf && (
-                          <button
-                            type="button"
-                            onClick={() => setViewingEarlier(reply.duplicateOf)}
-                            className="inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-card border border-outline px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] hover:bg-surface-container"
-                          >
-                            <span>View earlier</span>
-                          </button>
-                        )}
-                      </div>
+                    <span className="inline-flex items-center gap-gutter-xs self-start rounded-full bg-review-badge text-on-review-badge px-gutter-md py-gutter-xs font-label text-label-sm">
+                      {reasonLabel(expense.reviewReason ?? 'NEAR_DUPLICATE')}
+                    </span>
+                    <p className="font-title text-title-sm">{reply.message}</p>
+                    {resolvedState ? (
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        {DUPLICATE_OUTCOMES[resolvedState] ?? 'Done.'}
+                      </p>
+                    ) : (
+                      <DuplicateChoice
+                        expense={expense}
+                        earlier={reply.duplicateOf}
+                        timezone={user?.timezone}
+                        busy={busy}
+                        onViewEarlier={() => setViewingEarlier(reply.duplicateOf)}
+                        onChoose={(action) =>
+                          action === 'keep_both'
+                            ? handleKeepBoth(msg.id, expense)
+                            : handleResolve(msg.id, expense, action)
+                        }
+                      />
                     )}
                   </div>
                 );
@@ -720,9 +687,7 @@ export default function AddExpensePage() {
                     <div className="flex flex-wrap items-center gap-gutter-sm">
                       <button
                         type="button"
-                        onClick={() =>
-                          setEditingItem({ msgId: msg.id, expense, mode: 'resolve' })
-                        }
+                        onClick={() => setEditingItem({ msgId: msg.id, expense, mode: 'resolve' })}
                         className="inline-flex items-center justify-center rounded-full bg-lime-accent text-on-lime-accent px-gutter-md py-gutter-xs font-label text-label-lg min-h-[44px] hover:bg-lime-hover"
                       >
                         <span>Fix now</span>
@@ -771,7 +736,10 @@ export default function AddExpensePage() {
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-lg bg-secondary-dark flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-title-md text-lime-accent" aria-hidden="true">
+                    <span
+                      className="material-symbols-outlined text-title-md text-lime-accent"
+                      aria-hidden="true"
+                    >
                       receipt_long
                     </span>
                   </div>
@@ -909,8 +877,9 @@ export default function AddExpensePage() {
       )}
 
       {viewingEarlier && (
-        <DuplicateEarlierModal
-          duplicateOf={viewingEarlier}
+        <ExpenseModal
+          expense={viewingEarlier}
+          timezone={user?.timezone}
           onClose={() => setViewingEarlier(null)}
         />
       )}

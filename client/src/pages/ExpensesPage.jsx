@@ -4,6 +4,7 @@ import EditExpenseModal from '../components/EditExpenseModal.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
 import ExpenseModal from '../components/ExpenseModal.jsx';
 import PillSelect from '../components/PillSelect.jsx';
+import { ReviewDot } from '../components/ReviewDot.jsx';
 import SearchBox from '../components/SearchBox.jsx';
 import { apiFetch, mapClientError } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.jsx';
@@ -183,7 +184,7 @@ export default function ExpensesPage() {
   const hasDates = Boolean(filters.dates) || interpreted.some((part) => part.kind === 'date');
   const isNewUser = data && total === 0 && !filters.q && !hasFilters;
   const summary = data
-    ? `${total.toLocaleString('en-IN')} ${total === 1 ? 'entry' : 'entries'} · ${formatINR(data.loggedTotal)} logged`
+    ? `${total.toLocaleString('en-IN')} ${total === 1 ? 'entry' : 'entries'} · ${formatINR(data.amountTotal)} in total`
     : '';
 
   function commitSearch() {
@@ -318,6 +319,12 @@ export default function ExpensesPage() {
           className="font-body text-body-md text-on-surface-variant tabular-nums"
         >
           {loading ? 'Searching...' : summary}
+          {!loading && Number(data?.pendingTotal) > 0 && (
+            <span className="inline-flex items-center gap-gutter-xs ml-gutter-sm">
+              <ReviewDot label="To review" />
+              {formatINR(data.pendingTotal)} of it to review
+            </span>
+          )}
         </p>
       </section>
 

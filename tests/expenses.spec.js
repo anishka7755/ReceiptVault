@@ -25,7 +25,7 @@ test.describe('C08 All expenses', () => {
     const requests = await mockExpensesApi(page);
     await page.clock.install();
     await page.goto('/app/expenses');
-    await expect(page.getByTestId('search-summary')).toHaveText('45 entries · ₹10,00,450 logged');
+    await expect(page.getByTestId('search-summary')).toHaveText('45 entries · ₹10,00,450 in total');
 
     const before = requests.length;
     // A stopped clock makes the pause exact, however slow the machine is
@@ -158,7 +158,7 @@ test.describe('C08 All expenses', () => {
             ...understand(params),
             items: [],
             total: 0,
-            loggedTotal: '0.00',
+            amountTotal: '0.00',
             closeMatches: [makeExpense(1)],
           }
         : {},
@@ -175,7 +175,7 @@ test.describe('C08 All expenses', () => {
   });
 
   test('new accounts see an empty state', async ({ page }) => {
-    await mockExpensesApi(page, () => ({ items: [], total: 0, loggedTotal: '0.00' }));
+    await mockExpensesApi(page, () => ({ items: [], total: 0, amountTotal: '0.00' }));
     await page.goto('/app/expenses');
     await expect(page.getByRole('heading', { name: 'No expenses yet' })).toBeVisible();
   });

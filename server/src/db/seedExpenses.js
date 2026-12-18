@@ -100,6 +100,14 @@ export async function seedExpenses(pool, userId, { count = 5000, now = new Date(
         [userId, JSON.stringify(rows.slice(i, i + BATCH))],
       );
     }
+    // A suspected duplicate always points at an earlier entry from the same shop
+    await client.query(
+      `UPDATE expenses d SET duplicate_of = (
+         SELECT e.id FROM expenses e
+         WHERE e.user_id = $1 AND e.status = 'LOGGED' AND e.merchant_key = d.merchant_key LIMIT 1)
+       WHERE d.user_id = $1 AND d.status = 'DUPLICATE_FLAGGED' AND d.extraction->>'seed' = 'true'`,
+      [userId],
+    );
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');

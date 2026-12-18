@@ -71,6 +71,11 @@ describe('C07 analytics endpoints', () => {
         ($4, null, 5000.00, 'Other User Spend', '2026-11-05', '12:00:00', 'text', true, 'https://example.invalid/p3', 'LOGGED')`,
       [userAId, foodId, shoppingId, userBId],
     );
+    await pool.query(
+      `UPDATE expenses SET duplicate_of = (SELECT id FROM expenses WHERE user_id = $1 AND merchant = 'Pending Cafe')
+       WHERE user_id = $1 AND merchant = 'Dup Cafe'`,
+      [userAId],
+    );
   });
 
   afterAll(async () => {
@@ -106,6 +111,7 @@ describe('C07 analytics endpoints', () => {
       name: 'Uncategorized',
       color: null,
       spent: '0.00',
+      pending: '0.00',
       limit: null,
     });
   });
@@ -116,19 +122,21 @@ describe('C07 analytics endpoints', () => {
       .set('Authorization', `Bearer ${tokenA}`);
 
     expect(monthRes.status).toBe(200);
-    // 400 + 700 + 250 + 150 = 1500.00 (excludes NEEDS_REVIEW, DUPLICATE_FLAGGED, Sept, User B)
-    expect(monthRes.body.spent).toBe('1500.00');
-    expect(monthRes.body.entryCount).toBe(4);
-    expect(monthRes.body.proofPercent).toBe(50);
+    // 400 + 700 + 250 + 150 + 999 in Review (not Sept, not User B)
+    expect(monthRes.body.spent).toBe('2499.00');
+    expect(monthRes.body.entryCount).toBe(5);
+    expect(monthRes.body.proofPercent).toBe(40);
+    expect(monthRes.body.pending).toEqual({ amount: '999.00', count: 1, withoutAmount: 0 });
     expect(monthRes.body.reviewCount).toBe(2);
-    // Budgeted categories: Food (550 / 1000) + Shopping (700 / 500) = 1250 spent vs 1500 limit -> 250.00 remaining
+    // Food (550 + 999 in Review) + Shopping 700 = 2249 spent vs 1500 in limits
     expect(monthRes.body.budgetTotal).toBe('1500.00');
-    expect(monthRes.body.budgetRemaining).toBe('250.00');
+    expect(monthRes.body.budgetRemaining).toBe('-749.00');
 
     const food = monthRes.body.categories.find((c) => c.name === 'Food');
     const shopping = monthRes.body.categories.find((c) => c.name === 'Shopping');
     const uncat = monthRes.body.categories.find((c) => c.name === 'Uncategorized');
-    expect(food.spent).toBe('550.00');
+    expect(food).toMatchObject({ spent: '1549.00', pending: '999.00' });
+    expect(shopping.pending).toBe('0.00');
     expect(food.limit).toBe('1000.00');
     expect(shopping.spent).toBe('700.00');
     expect(shopping.limit).toBe('500.00');
@@ -137,17 +145,21 @@ describe('C07 analytics endpoints', () => {
 
     // Recent entries: 3 latest LOGGED
     expect(monthRes.body.recentEntries).toHaveLength(3);
-    expect(monthRes.body.recentEntries[0].expenseDate).toBe('2026-11-07');
+    expect(monthRes.body.recentEntries[0]).toMatchObject({
+      merchant: 'Pending Cafe',
+      expenseDate: '2026-11-08',
+      needsReview: true,
+    });
 
-    // period=all includes Sept 300.00 -> 1800.00, 5 entries, 40% proof, but budgetTotal/Remaining stay for 2026-11
+    // period=all also has Sept 300.00: 6 entries, 33% proof, but budgetTotal/Remaining stay for 2026-11
     const allRes = await request(app)
       .get('/api/analytics/summary?period=all&month=2026-11')
       .set('Authorization', `Bearer ${tokenA}`);
     expect(allRes.status).toBe(200);
-    expect(allRes.body.spent).toBe('1800.00');
-    expect(allRes.body.entryCount).toBe(5);
-    expect(allRes.body.proofPercent).toBe(40);
-    expect(allRes.body.budgetRemaining).toBe('250.00');
+    expect(allRes.body.spent).toBe('2799.00');
+    expect(allRes.body.entryCount).toBe(6);
+    expect(allRes.body.proofPercent).toBe(33);
+    expect(allRes.body.budgetRemaining).toBe('-749.00');
     // User B isolation: only sees their own 5000.00 expense
     const userBRes = await request(app)
       .get('/api/analytics/summary?period=this_month&month=2026-11')
@@ -158,32 +170,49 @@ describe('C07 analytics endpoints', () => {
     expect(userBRes.body.reviewCount).toBe(0);
   });
 
-  it('reports what waits in Review apart from spent, without duplicates', async () => {
-    const waiting = async (query) => {
-      const res = await request(app)
-        .get(`/api/analytics/summary?${query}`)
-        .set('Authorization', `Bearer ${tokenA}`);
-      return res.body;
-    };
-    expect((await waiting('month=2026-11')).waiting).toEqual({ amount: '999.00', withoutAmount: 0 });
-    expect((await waiting('month=2025-01')).waiting).toEqual({ amount: '0.00', withoutAmount: 0 });
-
-    const added = await getPool().query(
-      `INSERT INTO expenses (user_id, amount, expense_date, source, status) VALUES
-         ($1, 50.50, null, 'text', 'NEEDS_REVIEW'),
-         ($1, null, '2026-11-09', 'text', 'NEEDS_REVIEW')
+  it('counts an undated entry on the day it was added, and an orphaned duplicate once', async () => {
+    const read = async (path) =>
+      (await request(app).get(`/api/analytics/${path}`).set('Authorization', `Bearer ${tokenA}`)).body;
+    const pool = getPool();
+    const before = (await read('summary?period=all')).spent;
+    const added = await pool.query(
+      `INSERT INTO expenses (user_id, amount, expense_date, logged_at, source, status) VALUES
+         ($1, 50.50, null, '2025-03-31T20:00:00Z', 'text', 'NEEDS_REVIEW'), -- 1 April in India
+         ($1, null, '2025-04-09', now(), 'text', 'NEEDS_REVIEW'),
+         ($1, 10.00, '2025-04-02', now(), 'text', 'LOGGED')
        RETURNING id`,
       [userAId],
     );
-    const november = await waiting('month=2026-11');
-    expect(november.waiting).toEqual({ amount: '1049.50', withoutAmount: 1 });
-    expect(november.spent).toBe('1500.00');
-    // No date could mean any month; a dated entry stays in its own
-    expect((await waiting('month=2025-01')).waiting).toEqual({ amount: '50.50', withoutAmount: 0 });
-    expect((await waiting('period=all')).waiting).toEqual({ amount: '1049.50', withoutAmount: 1 });
-    await getPool().query('DELETE FROM expenses WHERE id = ANY($1::uuid[])', [
-      added.rows.map((row) => row.id),
-    ]);
+    const ids = added.rows.map((row) => row.id);
+    const april = await read('summary?month=2025-04');
+    expect(april).toMatchObject({
+      spent: '60.50',
+      entryCount: 2,
+      pending: { amount: '50.50', count: 1, withoutAmount: 1 },
+    });
+    expect((await read('summary?month=2025-03')).spent).toBe('0.00');
+    const trends = await read('trends?month=2025-04');
+    expect(trends.daily[0]).toEqual({ date: '2025-04-01', total: '50.50', pending: '50.50' });
+    expect(trends.monthly.at(-1)).toEqual({ month: '2025-04', total: '60.50', pending: '50.50' });
+    const patterns = await read('patterns?from=2025-04-01&to=2025-04-30');
+    expect(patterns.dayOfWeek[1]).toEqual({ day: 'Tue', total: '50.50', pending: '50.50' });
+    expect(patterns.timeOfDayPending.unknown).toBe('50.50');
+
+    // A suspected duplicate counts only once its earlier entry is gone
+    const copy = await pool.query(
+      `INSERT INTO expenses (user_id, amount, expense_date, source, status, duplicate_of)
+       VALUES ($1, 10.00, '2025-04-02', 'text', 'DUPLICATE_FLAGGED', $2) RETURNING id`,
+      [userAId, ids[2]],
+    );
+    expect((await read('summary?month=2025-04')).spent).toBe('60.50');
+    await pool.query('DELETE FROM expenses WHERE id = $1', [ids[2]]);
+    expect(await read('summary?month=2025-04')).toMatchObject({
+      spent: '60.50',
+      pending: { amount: '60.50' },
+    });
+
+    await pool.query('DELETE FROM expenses WHERE id = ANY($1::uuid[])', [[...ids, copy.rows[0].id]]);
+    expect((await read('summary?period=all')).spent).toBe(before);
   });
 
   it('returns zero-filled daily and 6-month trends', async () => {
@@ -198,13 +227,18 @@ describe('C07 analytics endpoints', () => {
     expect(res.body.daily.find((d) => d.date === '2026-11-02').total).toBe('400.00');
     expect(res.body.daily.find((d) => d.date === '2026-11-07').total).toBe('400.00'); // 250 + 150
 
+    expect(res.body.daily.find((d) => d.date === '2026-11-08')).toEqual({
+      date: '2026-11-08',
+      total: '999.00',
+      pending: '999.00',
+    });
     expect(res.body.monthly).toEqual([
-      { month: '2026-06', total: '0.00' },
-      { month: '2026-07', total: '0.00' },
-      { month: '2026-08', total: '0.00' },
-      { month: '2026-09', total: '300.00' },
-      { month: '2026-10', total: '0.00' },
-      { month: '2026-11', total: '1500.00' },
+      { month: '2026-06', total: '0.00', pending: '0.00' },
+      { month: '2026-07', total: '0.00', pending: '0.00' },
+      { month: '2026-08', total: '0.00', pending: '0.00' },
+      { month: '2026-09', total: '300.00', pending: '0.00' },
+      { month: '2026-10', total: '0.00', pending: '0.00' },
+      { month: '2026-11', total: '2499.00', pending: '999.00' },
     ]);
   });
 
@@ -215,16 +249,16 @@ describe('C07 analytics endpoints', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.dayOfWeek).toEqual([
-      { day: 'Mon', total: '400.00' },
-      { day: 'Tue', total: '0.00' },
-      { day: 'Wed', total: '0.00' },
-      { day: 'Thu', total: '0.00' },
-      { day: 'Fri', total: '700.00' },
-      { day: 'Sat', total: '400.00' },
-      { day: 'Sun', total: '0.00' },
+      { day: 'Mon', total: '400.00', pending: '0.00' },
+      { day: 'Tue', total: '0.00', pending: '0.00' },
+      { day: 'Wed', total: '0.00', pending: '0.00' },
+      { day: 'Thu', total: '0.00', pending: '0.00' },
+      { day: 'Fri', total: '700.00', pending: '0.00' },
+      { day: 'Sat', total: '400.00', pending: '0.00' },
+      { day: 'Sun', total: '999.00', pending: '999.00' },
     ]);
     expect(res.body.timeOfDay).toEqual({
-      morning: '400.00',
+      morning: '1399.00', // 999.00 of it is in Review
       afternoon: '700.00',
       evening: '250.00',
       night: '0.00',

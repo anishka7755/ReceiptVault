@@ -103,7 +103,7 @@ for (const appRoute of ['/app', '/app/add', '/app/analytics']) {
             proofPercent: 72,
             entryCount: 25,
             reviewCount: 3,
-            waiting: { amount: '1000000.00', withoutAmount: 2 },
+            pending: { amount: '1000000.00', count: 1, withoutAmount: 2 },
             categories: [
               { id: 'c1', name: 'Food', color: '#2A4E34', spent: '6240.00', limit: '7000.00' },
               { id: 'c2', name: 'Shopping', color: '#D9482B', spent: '4870.00', limit: '4000.00' },
@@ -195,7 +195,7 @@ for (const width of WIDTHS) {
   test(`/app/expenses and its open states are responsive at ${width}px`, async ({ page }) => {
     await mockExpensesApi(page, ({ q }) => {
       if (q === 'tifin') {
-        return { items: [], total: 0, loggedTotal: '0.00', closeMatches: [makeExpense(1)] };
+        return { items: [], total: 0, amountTotal: '0.00', closeMatches: [makeExpense(1)] };
       }
       return q ? { interpreted: CHIPS } : {};
     });
@@ -242,7 +242,7 @@ for (const width of WIDTHS) {
     await page.goto('/app/review', { waitUntil: 'networkidle' });
     await checkResponsive(page, '/app/review', width);
     await page.getByRole('button', { name: 'Choose date' }).click();
-    await page.getByRole('button', { name: 'Discard' }).last().click();
+    await page.getByRole('button', { name: 'keep the earlier one' }).click();
     await checkResponsive(page, '/app/review (answering and discarding)', width);
     await page.getByRole('button', { name: 'Edit' }).click();
     await expect(page.getByRole('dialog', { name: 'Fix expense' })).toBeVisible();

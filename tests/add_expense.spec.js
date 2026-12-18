@@ -133,7 +133,7 @@ test.describe('C06 Add expense screen', () => {
     await expect(page.getByText('Done ✓ ₹12000 at Rent · 16 Dec')).toBeVisible();
   });
 
-  test('duplicate reply shows View earlier modal and held reply opens Fix now', async ({ page }) => {
+  test('a duplicate shows the earlier entry and every choice', async ({ page }) => {
     await mockAuthAndCategories(page);
 
     await page.route('**/api/intake/text', async (route) => {
@@ -153,6 +153,7 @@ test.describe('C06 Add expense screen', () => {
           },
           duplicateOf: {
             id: 'exp-orig',
+            loggedAt: '2026-12-15T10:00:00Z',
             amount: '450.00',
             merchant: 'Tiffin House',
             expenseDate: '2026-12-15',
@@ -167,11 +168,35 @@ test.describe('C06 Add expense screen', () => {
     await page.fill('#expense-chat-input', '450 at Tiffin House');
     await page.click('button[type="submit"]');
 
-    await expect(page.getByText('Possible duplicate detected')).toBeVisible();
-    await page.click('button:has-text("View earlier")');
-    await expect(page.getByRole('heading', { name: 'Earlier entry' })).toBeVisible();
+    await expect(page.getByText('Possible duplicate')).toBeVisible();
+    await page.route('**/api/expenses/exp-orig', (route) => route.fulfill({ json: { events: [] } }));
+    await page.getByRole('button', { name: 'View the earlier entry' }).click();
+    const earlier = page.getByRole('dialog', { name: 'Expense · Tiffin House' });
+    await expect(earlier).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', { name: 'Earlier entry' })).toBeHidden();
+    await expect(earlier).toBeHidden();
+
+    // Every choice is there, and removing something asks first
+    const choices = page.getByRole('group', { name: 'Did you pay twice?' });
+    await expect(choices.getByRole('button')).toHaveText([
+      /Yes, I paid again/,
+      /No, keep the earlier one/,
+      /No, keep this new one/,
+    ]);
+    const sent = [];
+    await page.route('**/api/expenses/exp-dup/resolve', (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: { expense: { id: 'exp-dup', amount: '450.00', merchant: 'Tiffin House', status: 'LOGGED' } },
+      });
+    });
+    await choices.getByRole('button', { name: 'keep this new one' }).click();
+    await page.getByRole('button', { name: 'Go back' }).click();
+    await choices.getByRole('button', { name: 'keep this new one' }).click();
+    expect(sent).toEqual([]);
+    await page.getByRole('button', { name: 'Yes, remove the earlier one' }).click();
+    await expect(page.getByText('Kept the new one ✓ ₹450 at Tiffin House')).toBeVisible();
+    expect(sent).toEqual([{ action: 'keep_new' }]);
   });
 
   test('image attach shows preview, Remove clears it, and Send posts multipart', async ({ page }) => {

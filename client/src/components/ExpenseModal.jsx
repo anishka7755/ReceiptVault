@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch, mapClientError } from '../lib/api.js';
 import { formatFullDate, formatINR, formatMoment } from '../lib/format.js';
 import { RECEIPT_ACCEPT, prepareReceiptFile, validateReceiptFile } from '../lib/receiptFile.js';
 import Modal, { FormError } from './Modal.jsx';
+import { ReviewDot } from './ReviewDot.jsx';
 
 const ZOOM = { min: 75, max: 150, step: 25 };
 const PILL =
@@ -65,12 +67,7 @@ function ProofViewer({ expense, name }) {
           title={`Receipt for ${name}`}
           className="hidden lg:block w-full h-[45dvh] rounded-lg border border-outline-variant"
         />
-        <a
-          href={image.url}
-          target="_blank"
-          rel="noreferrer"
-          className={`${PILL} text-label-lg`}
-        >
+        <a href={image.url} target="_blank" rel="noreferrer" className={`${PILL} text-label-lg`}>
           Open PDF
         </a>
       </>
@@ -194,6 +191,7 @@ const EVENTS = {
   flagged_duplicate: 'Marked as a possible duplicate',
   resolved_log: 'Checked and logged',
   resolved_keep_both: 'Kept as a separate expense',
+  resolved_keep_new: 'Kept instead of the earlier entry',
 };
 
 function History({ expense, timezone }) {
@@ -312,6 +310,20 @@ export default function ExpenseModal({ expense, timezone, onClose, onChanged, on
           <AttachReceipt expense={expense} onAttached={onChanged} />
         )}
       </div>
+      {onEdit && expense.status !== 'LOGGED' && (
+        <p className="flex flex-wrap items-center gap-x-gutter-sm font-body text-body-md text-on-card">
+          <ReviewDot label="Needs review" />
+          {expense.status === 'DUPLICATE_FLAGGED'
+            ? 'This may be a duplicate.'
+            : 'This entry still needs a check.'}
+          <Link
+            to="/app/review"
+            className="inline-flex items-center font-label text-label-lg text-primary underline underline-offset-4 min-h-[44px] lg:min-h-0"
+          >
+            Decide in Review
+          </Link>
+        </p>
+      )}
       {expense.note && (
         <p className="font-body text-body-md text-on-surface-variant [overflow-wrap:anywhere]">
           Note: {expense.note}

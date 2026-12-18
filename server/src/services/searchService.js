@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { getPool } from '../db/pool.js';
 import { getTodayYmd } from '../rules/date.js';
 import { parseSearchQuery } from '../rules/searchQuery.js';
-import { EXPENSE_SELECT_COLS, formatExpense } from './expenseModel.js';
+import {
+  COUNTS_TOWARDS_TOTALS,
+  EXPENSE_SELECT_COLS,
+  IS_PENDING,
+  formatExpense,
+} from './expenseModel.js';
 
 const CLOSE_MATCH_LIMIT = 5;
 const CLOSE_MATCH_THRESHOLD = 0.4;
@@ -202,7 +207,10 @@ export async function searchExpenses(userId, params) {
   const [totals, rows] = await Promise.all([
     pool.query(
       `SELECT count(*)::int AS total,
-              coalesce(sum(e.amount) FILTER (WHERE e.status = 'LOGGED'), 0)::numeric(20,2) AS logged_total
+              coalesce(sum(e.amount) FILTER (WHERE ${COUNTS_TOWARDS_TOTALS}), 0)::numeric(20,2)
+                AS amount_total,
+              coalesce(sum(e.amount) FILTER (WHERE ${COUNTS_TOWARDS_TOTALS} AND ${IS_PENDING}), 0)::numeric(20,2)
+                AS pending_total
        FROM expenses e
        WHERE ${whereSql}`,
       where.params,
@@ -217,13 +225,14 @@ export async function searchExpenses(userId, params) {
     ),
   ]);
 
-  const { total, logged_total: loggedTotal } = totals.rows[0];
+  const { total, amount_total: amountTotal, pending_total: pendingTotal } = totals.rows[0];
   return {
     items: rows.rows.map(formatExpense),
     total,
     page,
     pageSize,
-    loggedTotal,
+    amountTotal,
+    pendingTotal,
     interpreted: items
       .filter((item) => item.kind !== 'text')
       .map(({ kind, label, text }) => ({ kind, label, text })),

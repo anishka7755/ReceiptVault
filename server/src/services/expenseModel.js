@@ -62,3 +62,10 @@ export async function insertExpenseEvent(client, { expenseId, userId, event, det
     [expenseId, userId, event, detail ? JSON.stringify(detail) : null],
   );
 }
+
+/**
+ * What counts towards totals: everything except a suspected duplicate whose earlier entry still
+ * exists, because that would count one payment twice. Entries in Review count too ("pending").
+ */
+export const COUNTS_TOWARDS_TOTALS = `(e.status <> 'DUPLICATE_FLAGGED' OR e.duplicate_of IS NULL)`;
+export const IS_PENDING = `e.status <> 'LOGGED'`;

@@ -77,7 +77,7 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
 
   // A repeat waits in Review, next to one without an amount and one without a date
   await say(page, 'paid 450 at Tiffin House today');
-  await expect(page.getByText('Possible duplicate detected')).toBeVisible();
+  await expect(page.getByText('Possible duplicate')).toBeVisible();
   await say(page, 'paid the power bill today');
   await expect(page.getByText('How much did you pay for Bright Power?')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Decide later' })).toHaveCount(1);
@@ -90,7 +90,7 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
   await expect(nav.getByRole('status')).toHaveText('3');
   await expect(card('Tiffin House')).toContainText('Matches another ₹450 entry at Tiffin House');
 
-  await card('Tiffin House').getByRole('button', { name: 'Keep both' }).click();
+  await card('Tiffin House').getByRole('button', { name: 'I paid again' }).click();
   await expect(page.getByText('Kept both.')).toBeVisible();
   await card('Bright Power').getByRole('button', { name: 'Enter amount' }).click();
   await page.getByLabel('Amount in rupees').fill('1200');
@@ -103,9 +103,9 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
 
   // Find one, attach a receipt, zoom it, change it
   await nav.getByRole('link', { name: /All expenses/ }).click();
-  await expect(page.getByTestId('search-summary')).toHaveText('4 entries · ₹2,400 logged');
+  await expect(page.getByTestId('search-summary')).toHaveText('4 entries · ₹2,400 in total');
   await page.getByRole('searchbox').fill('over 1000');
-  await expect(page.getByTestId('search-summary')).toHaveText('1 entry · ₹1,200 logged');
+  await expect(page.getByTestId('search-summary')).toHaveText('1 entry · ₹1,200 in total');
   await page.locator('table').getByRole('button', { name: 'Bright Power' }).click();
   const image = 'receipt-clear.png';
   await page.getByLabel('Choose receipt file').setInputFiles({

@@ -18,7 +18,7 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md).
 ## Decisions and why
 - Owner requests (2026-12-18): Budgets is now Analytics (/app/analytics, the old address redirects), budget bars come last, dates sit beside the All expenses title, and the Filters and CSV buttons are gone. The CSV API stays for data requests.
 - Voice needs the AI key and a few seconds, but it works the same in every browser and reads amounts as digits. Nothing is logged until the user sends the text.
-- Entries waiting in Review stay out of every total; the Dashboard Spent card shows them on their own line (owner approved 2026-12-18).
+- Entries in Review count everywhere once they have an amount, with a yellow dot; suspected duplicates count once (01_SPEC_CHANGES A6, A7). This replaces the earlier "waiting" line.
 - Several payments on one file share its proof: the first row holds the unique hash, the others use dup_override, so no schema change was needed.
 - PDFs are stored on Cloudinary as authenticated raw files and fetched with a signed API link, because free accounts block PDFs on the CDN. Not yet tested against the real service (see Blockers).
 - Owner approved batching consecutive non-CORE chunks (2026-12-18); recorded in CLAUDE.md. C09-C11 share one commit because C09 and C10 change the same files.
@@ -34,7 +34,7 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md).
 - Tests: `tests/{real_api,home,responsive,motion,expenses}.spec.js`, `tests/expenses_mocks.js`
 
 ## Tests and results
-- `npm test`: 16 files, 196 tests passed. `npm run test:responsive`: 87 passed. `npm run lint`: exited 0.
+- `npm test`: 16 files, 198 tests passed. `npm run test:responsive`: 87 passed. `npm run lint`: exited 0.
 - Real voice check: two synthetic recordings played into Chrome as the microphone were transcribed correctly by the real AI in about 3.5 seconds, and logged as 3 and 2 expenses.
 - Real AI check (synthetic data): 3 expenses from one typed message, 3 from one spoken one, and a receipt photo, a PDF bill and a 3-payment screenshot were all read correctly, in 2 to 5 seconds once the overloaded main model was resting (15 seconds for the first message).
 - **Search speed goal (p95 under 500ms over 5,000 rows) is not met reliably from this machine.** p95 across runs: 415, 444, 583, 611, 949 and 979ms. The database itself takes at most 25ms per query (EXPLAIN ANALYZE); one empty trip to it takes about 90ms, with spikes to 240ms, and a search needs 2 or 3 trips. Measure again in C12 with the server near the database.

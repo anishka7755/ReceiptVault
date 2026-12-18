@@ -1,8 +1,23 @@
 import { getPool } from '../db/pool.js';
 import { AppError } from '../middleware/errors.js';
 import { getZonedParts } from '../rules/date.js';
+import { COUNTS_TOWARDS_TOTALS, IS_PENDING } from './expenseModel.js';
 
 const VALID_PERIODS = new Set(['this_month', 'past_week', 'past_month', 'all']);
+
+// Every total reads from these rows. $1 is the user and $2 their timezone.
+// An entry with no date yet counts on the day it was added, so no total is thrown off.
+const COUNTED = `(
+  SELECT e.id, e.user_id, e.category_id, e.merchant, e.amount, e.expense_time, e.has_proof,
+         e.logged_at, ${IS_PENDING} AS pending,
+         COALESCE(e.expense_date, (e.logged_at AT TIME ZONE $2)::date) AS day
+  FROM expenses e
+  WHERE e.user_id = $1 AND ${COUNTS_TOWARDS_TOTALS}
+) counted`;
+const TOTAL = 'COALESCE(SUM(amount), 0)::numeric(14,2)::text AS total';
+const PENDING = 'COALESCE(SUM(amount) FILTER (WHERE pending), 0)::numeric(14,2)::text AS pending';
+const NOTHING = { total: '0.00', pending: '0.00' };
+
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function pad2(n) {
@@ -92,26 +107,24 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
   const todayYmd = getTodayYmd(timezone);
   const { monthStr, monthStart, monthEnd } = resolveMonth(month, todayYmd);
 
-  let periodWhere = '';
-  const periodParams = [userId];
-  if (normalizedPeriod === 'this_month') {
-    periodWhere = 'AND expense_date >= $2::date AND expense_date <= $3::date';
-    periodParams.push(monthStart, monthEnd);
-  } else if (normalizedPeriod === 'past_week') {
-    periodWhere = 'AND expense_date >= $2::date AND expense_date <= $3::date';
-    periodParams.push(addDaysYmd(todayYmd, -6), todayYmd);
-  } else if (normalizedPeriod === 'past_month') {
-    periodWhere = 'AND expense_date >= $2::date AND expense_date <= $3::date';
-    periodParams.push(addDaysYmd(todayYmd, -29), todayYmd);
-  }
+  const base = [userId, timezone];
+  const periodStart = {
+    this_month: monthStart,
+    past_week: addDaysYmd(todayYmd, -6),
+    past_month: addDaysYmd(todayYmd, -29),
+  }[normalizedPeriod];
+  const periodEnd = normalizedPeriod === 'this_month' ? monthEnd : todayYmd;
+  const periodWhere = periodStart ? 'WHERE day BETWEEN $3::date AND $4::date' : '';
+  const periodParams = periodStart ? [...base, periodStart, periodEnd] : base;
 
-  const [periodRes, reviewRes, waitingRes, catRes, uncatRes, recentRes] = await Promise.all([
+  const [periodRes, reviewRes, catRes, recentRes] = await Promise.all([
     pool.query(
-      `SELECT COALESCE(SUM(amount), 0)::numeric(12,2)::text AS spent,
-              COUNT(*)::int AS entry_count,
-              COUNT(*) FILTER (WHERE has_proof)::int AS proof_count
-       FROM expenses
-       WHERE user_id = $1 AND status = 'LOGGED' ${periodWhere}`,
+      `SELECT ${TOTAL}, ${PENDING},
+              COUNT(amount)::int AS entry_count,
+              COUNT(amount) FILTER (WHERE has_proof)::int AS proof_count,
+              COUNT(amount) FILTER (WHERE pending)::int AS pending_count,
+              COUNT(*) FILTER (WHERE amount IS NULL)::int AS without_amount
+       FROM ${COUNTED} ${periodWhere}`,
       periodParams,
     ),
     pool.query(
@@ -120,49 +133,28 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
        WHERE user_id = $1 AND status <> 'LOGGED'`,
       [userId],
     ),
-    // Not confirmed, so never part of spent. Possible duplicates are left out, and an entry
-    // with no date could belong to any period.
+    // Every category, plus one row without an id for what has no category
     pool.query(
-      `SELECT COALESCE(SUM(amount), 0)::numeric(12,2)::text AS amount,
-              COUNT(*) FILTER (WHERE amount IS NULL)::int AS without_amount
-       FROM expenses
-       WHERE user_id = $1 AND status = 'NEEDS_REVIEW'
-         AND (expense_date IS NULL OR (true ${periodWhere}))`,
-      periodParams,
+      `SELECT c.id, c.name, c.color, b.limit_amount::numeric(12,2)::text AS limit_amount,
+              COALESCE(t.total, '0.00') AS total, COALESCE(t.pending, '0.00') AS pending
+       FROM (SELECT id, name, color FROM categories WHERE user_id = $1
+             UNION ALL SELECT NULL, 'Uncategorized', NULL) c
+       LEFT JOIN budgets b ON b.category_id = c.id AND b.user_id = $1 AND b.month = $3::date
+       LEFT JOIN (
+         SELECT category_id, ${TOTAL}, ${PENDING}
+         FROM ${COUNTED} WHERE day BETWEEN $3::date AND $4::date GROUP BY category_id
+       ) t ON t.category_id IS NOT DISTINCT FROM c.id
+       ORDER BY c.id IS NULL, c.name`,
+      [...base, monthStart, monthEnd],
     ),
     pool.query(
-      `SELECT c.id, c.name, c.color,
-              b.limit_amount::numeric(12,2)::text AS limit_amount,
-              COALESCE(SUM(e.amount), 0)::numeric(12,2)::text AS spent
-       FROM categories c
-       LEFT JOIN budgets b
-         ON b.category_id = c.id AND b.user_id = c.user_id AND b.month = $2::date
-       LEFT JOIN expenses e
-         ON e.category_id = c.id AND e.user_id = c.user_id
-         AND e.status = 'LOGGED'
-         AND e.expense_date >= $2::date AND e.expense_date <= $3::date
-       WHERE c.user_id = $1
-       GROUP BY c.id, c.name, c.color, b.limit_amount
-       ORDER BY c.name ASC`,
-      [userId, monthStart, monthEnd],
-    ),
-    pool.query(
-      `SELECT COALESCE(SUM(amount), 0)::numeric(12,2)::text AS spent
-       FROM expenses
-       WHERE user_id = $1 AND status = 'LOGGED' AND category_id IS NULL
-         AND expense_date >= $2::date AND expense_date <= $3::date`,
-      [userId, monthStart, monthEnd],
-    ),
-    pool.query(
-      `SELECT e.id, e.amount::numeric(12,2)::text AS amount, e.merchant,
-              to_char(e.expense_date, 'YYYY-MM-DD') AS expense_date,
-              e.has_proof, c.name AS category_name
-       FROM expenses e
-       LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
-       WHERE e.user_id = $1 AND e.status = 'LOGGED'
-       ORDER BY e.expense_date DESC, e.logged_at DESC
-       LIMIT 3`,
-      [userId],
+      `SELECT counted.id, amount::numeric(12,2)::text AS amount, merchant, pending, has_proof,
+              to_char(day, 'YYYY-MM-DD') AS day, c.name AS category_name
+       FROM ${COUNTED}
+       LEFT JOIN categories c ON c.id = category_id AND c.user_id = $1
+       WHERE amount IS NOT NULL
+       ORDER BY day DESC, logged_at DESC LIMIT 3`,
+      base,
     ),
   ]);
 
@@ -174,17 +166,10 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
     id: row.id,
     name: row.name,
     color: row.color || null,
-    spent: row.spent,
+    spent: row.total,
+    pending: row.pending,
     limit: row.limit_amount || null,
   }));
-
-  categories.push({
-    id: null,
-    name: 'Uncategorized',
-    color: null,
-    spent: uncatRes.rows[0]?.spent || '0.00',
-    limit: null,
-  });
 
   let budgetTotalPaise = 0n;
   let budgetedSpentPaise = 0n;
@@ -200,27 +185,32 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
     amount: row.amount,
     merchant: row.merchant || null,
     category: row.category_name || 'Uncategorized',
-    expenseDate: row.expense_date,
+    expenseDate: row.day,
     hasProof: Boolean(row.has_proof),
+    needsReview: row.pending,
   }));
 
   return {
     period: normalizedPeriod,
     month: monthStr,
-    spent: periodRow.spent,
+    spent: periodRow.total,
     budgetTotal: formatPaise(budgetTotalPaise),
     budgetRemaining: formatPaise(budgetTotalPaise - budgetedSpentPaise),
     proofPercent,
     entryCount,
     reviewCount: reviewRes.rows[0]?.review_count || 0,
-    waiting: {
-      amount: waitingRes.rows[0].amount,
-      withoutAmount: waitingRes.rows[0].without_amount,
+    pending: {
+      amount: periodRow.pending,
+      count: periodRow.pending_count,
+      withoutAmount: periodRow.without_amount,
     },
     categories,
     recentEntries,
   };
 }
+
+const byKey = (rows) =>
+  new Map(rows.map(({ key, total, pending }) => [key, { total, pending }]));
 
 export async function getTrends(userId, { month } = {}) {
   const pool = getPool();
@@ -237,39 +227,24 @@ export async function getTrends(userId, { month } = {}) {
 
   const [dailyRes, monthlyRes] = await Promise.all([
     pool.query(
-      `SELECT to_char(expense_date, 'YYYY-MM-DD') AS date,
-              COALESCE(SUM(amount), 0)::numeric(12,2)::text AS total
-       FROM expenses
-       WHERE user_id = $1 AND status = 'LOGGED'
-         AND expense_date >= $2::date AND expense_date <= $3::date
-       GROUP BY expense_date
-       ORDER BY expense_date ASC`,
-      [userId, monthStart, monthEnd],
+      `SELECT to_char(day, 'YYYY-MM-DD') AS key, ${TOTAL}, ${PENDING}
+       FROM ${COUNTED} WHERE day BETWEEN $3::date AND $4::date GROUP BY day`,
+      [userId, timezone, monthStart, monthEnd],
     ),
     pool.query(
-      `SELECT to_char(date_trunc('month', expense_date), 'YYYY-MM') AS month,
-              COALESCE(SUM(amount), 0)::numeric(12,2)::text AS total
-       FROM expenses
-       WHERE user_id = $1 AND status = 'LOGGED'
-         AND expense_date >= $2::date AND expense_date <= $3::date
-       GROUP BY date_trunc('month', expense_date)
-       ORDER BY date_trunc('month', expense_date) ASC`,
-      [userId, sixMonthsStart, monthEnd],
+      `SELECT to_char(day, 'YYYY-MM') AS key, ${TOTAL}, ${PENDING}
+       FROM ${COUNTED} WHERE day BETWEEN $3::date AND $4::date GROUP BY 1`,
+      [userId, timezone, sixMonthsStart, monthEnd],
     ),
   ]);
 
-  const dailyMap = new Map(dailyRes.rows.map((r) => [r.date, r.total]));
-  const daily = [];
-  for (let d = 1; d <= daysInMonth; d += 1) {
-    const dateKey = `${monthStr}-${pad2(d)}`;
-    daily.push({ date: dateKey, total: dailyMap.get(dateKey) || '0.00' });
-  }
-
-  const monthlyMap = new Map(monthlyRes.rows.map((r) => [r.month, r.total]));
-  const monthly = sixMonthKeys.map((m) => ({
-    month: m,
-    total: monthlyMap.get(m) || '0.00',
-  }));
+  const dailyByDate = byKey(dailyRes.rows);
+  const daily = Array.from({ length: daysInMonth }, (_, i) => {
+    const date = `${monthStr}-${pad2(i + 1)}`;
+    return { date, ...(dailyByDate.get(date) ?? NOTHING) };
+  });
+  const monthlyByKey = byKey(monthlyRes.rows);
+  const monthly = sixMonthKeys.map((key) => ({ month: key, ...(monthlyByKey.get(key) ?? NOTHING) }));
 
   return {
     month: monthStr,
@@ -282,26 +257,17 @@ export async function getPatterns(userId, { from, to } = {}) {
   const fromDate = validateOptionalDate(from, 'from');
   const toDate = validateOptionalDate(to, 'to');
 
-  const params = [userId];
-  const conditions = [`user_id = $1`, `status = 'LOGGED'`];
-  if (fromDate) {
-    params.push(fromDate);
-    conditions.push(`expense_date >= $${params.length}::date`);
-  }
-  if (toDate) {
-    params.push(toDate);
-    conditions.push(`expense_date <= $${params.length}::date`);
-  }
-  const whereClause = conditions.join(' AND ');
-
   const pool = getPool();
+  const params = [userId, await getUserTimezone(pool, userId)];
+  const conditions = ['amount IS NOT NULL'];
+  if (fromDate) conditions.push(`day >= $${params.push(fromDate)}::date`);
+  if (toDate) conditions.push(`day <= $${params.push(toDate)}::date`);
+  const where = conditions.join(' AND ');
+
   const [dowRes, todRes] = await Promise.all([
     pool.query(
-      `SELECT EXTRACT(ISODOW FROM expense_date)::int AS dow,
-              COALESCE(SUM(amount), 0)::numeric(12,2)::text AS total
-       FROM expenses
-       WHERE ${whereClause}
-       GROUP BY dow`,
+      `SELECT EXTRACT(ISODOW FROM day)::int AS key, ${TOTAL}, ${PENDING}
+       FROM ${COUNTED} WHERE ${where} GROUP BY 1`,
       params,
     ),
     pool.query(
@@ -311,29 +277,20 @@ export async function getPatterns(userId, { from, to } = {}) {
                 WHEN EXTRACT(HOUR FROM expense_time) BETWEEN 12 AND 16 THEN 'afternoon'
                 WHEN EXTRACT(HOUR FROM expense_time) BETWEEN 17 AND 20 THEN 'evening'
                 ELSE 'night'
-              END AS bucket,
-              COALESCE(SUM(amount), 0)::numeric(12,2)::text AS total
-       FROM expenses
-       WHERE ${whereClause}
-       GROUP BY bucket`,
+              END AS key, ${TOTAL}, ${PENDING}
+       FROM ${COUNTED} WHERE ${where} GROUP BY 1`,
       params,
     ),
   ]);
 
-  const dowMap = new Map(dowRes.rows.map((r) => [r.dow, r.total]));
-  const dayOfWeek = DAY_NAMES.map((day, idx) => ({
-    day,
-    total: dowMap.get(idx + 1) || '0.00',
-  }));
-
-  const todMap = new Map(todRes.rows.map((r) => [r.bucket, r.total]));
-  const timeOfDay = {
-    morning: todMap.get('morning') || '0.00',
-    afternoon: todMap.get('afternoon') || '0.00',
-    evening: todMap.get('evening') || '0.00',
-    night: todMap.get('night') || '0.00',
-    unknown: todMap.get('unknown') || '0.00',
+  const byDay = byKey(dowRes.rows);
+  const byTime = byKey(todRes.rows);
+  const times = ['morning', 'afternoon', 'evening', 'night', 'unknown'];
+  const pickTimes = (field) =>
+    Object.fromEntries(times.map((time) => [time, (byTime.get(time) ?? NOTHING)[field]]));
+  return {
+    dayOfWeek: DAY_NAMES.map((day, i) => ({ day, ...(byDay.get(i + 1) ?? NOTHING) })),
+    timeOfDay: pickTimes('total'),
+    timeOfDayPending: pickTimes('pending'),
   };
-
-  return { dayOfWeek, timeOfDay };
 }
