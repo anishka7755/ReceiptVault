@@ -61,6 +61,8 @@ The owner approved the defaults and added UX, design and feature requests. 00_SP
 - D7. The owner asked for a premium refinement of the whole design on 2026-12-18. DESIGN.md "Refinement" describes it and overrides docs/design/ and D4 where they differ.
 - D5. Only the public home page shows small "Made with ❤️ by Anishka" in its footer: bottom right from 640px, centred on phone widths, positioned so ReceiptVault does not move. No other page or state shows it.
 - D6. The home page mobile menu opens from the side (left drawer), never from the top.
+- L3. Recruiters may open and try the app before the LAUNCH.md gate (owner decision, 2026-12-19). It is linked from the owner's portfolio only. The README and the link ask visitors to use made-up data. Anyone else still waits for the gate.
+- L4. A shared sample account with made-up data (sample@example.com, made by npm run sample). Its sign-in is public on purpose and is given in the README, never in the app.
 
 ## Cut order if time is short
 C10, then CSV export (C09), then the time-of-day chart (C07). Never cut C05, C08, C13 or C15.

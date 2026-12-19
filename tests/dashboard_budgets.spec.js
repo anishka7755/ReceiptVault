@@ -187,6 +187,17 @@ test.describe('C07 Dashboard and Budgets & trends', () => {
     await expect(page.getByText('Highest spending day: Sat (₹4,320).')).toBeVisible();
     await expect(page.getByText('Most spending recorded in evening (₹6,780).')).toBeVisible();
 
+    // Each month's bar is in proportion to its total: 16,000 is 87% of 18,420
+    await expect(async () => {
+      const heights = await page
+        .locator('.rv-vbar')
+        .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().height));
+      expect(heights).toHaveLength(6);
+      expect(heights[4] / heights[5]).toBeCloseTo(0.87, 1.5);
+      expect(heights[3] / heights[5]).toBeCloseTo(0.76, 1.5);
+      expect(heights[0] / heights[5]).toBeCloseTo(0.54, 1.5);
+    }).toPass({ timeout: 5000 });
+
     // Yellow dots: the month, the category and the key
     await expect(page.getByRole('img', { name: 'Includes entries to review' })).toHaveCount(2);
     await expect(page.getByText('Includes entries you have not reviewed yet.')).toBeVisible();

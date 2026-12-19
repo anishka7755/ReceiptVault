@@ -81,7 +81,7 @@ export function createIntakeRouter({ llmClient, storageClient, disableRateLimit 
     try {
       let note = null;
       if (req.body?.note !== undefined && req.body?.note !== null) {
-        const trimmed = String(req.body.note).trim();
+        const trimmed = String(req.body.note).replaceAll('\u0000', '').trim();
         if (trimmed.length > MAX_NOTE_CHARS) {
           throw new AppError(400, 'VALIDATION', NOTE_TOO_LONG, {
             note: NOTE_TOO_LONG,

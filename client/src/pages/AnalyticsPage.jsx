@@ -31,6 +31,7 @@ function BudgetsSkeleton() {
   return (
     <div
       className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg"
+      role="status"
       aria-busy="true"
       aria-label="Loading analytics"
     >
@@ -346,17 +347,23 @@ export default function AnalyticsPage() {
                   className="flex flex-col items-center gap-gutter-xs h-full justify-end"
                   title={`${formatMonthLabel(m.month)}: ${formatINR(m.total)}`}
                 >
-                  <ReviewDot when={isPending(m)} />
-                  <div
-                    className={`rv-vbar w-full rounded-md ${
-                      isSelected
-                        ? 'bg-sidebar'
-                        : totalNum > 0
-                          ? 'bg-primary'
-                          : 'bg-surface-container-high'
-                    }`}
-                    style={{ height: `${pct}%` }}
-                  />
+                  {/* The bar has its own box, so the label never squeezes a tall one */}
+                  <div className="flex-1 min-h-0 w-full flex items-end">
+                    <div className="relative w-full" style={{ height: `${pct}%` }}>
+                      <span className="absolute inset-x-0 -top-4 flex justify-center">
+                        <ReviewDot when={isPending(m)} />
+                      </span>
+                      <div
+                        className={`rv-vbar w-full h-full rounded-md ${
+                          isSelected
+                            ? 'bg-sidebar'
+                            : totalNum > 0
+                              ? 'bg-primary'
+                              : 'bg-surface-container-high'
+                        }`}
+                      />
+                    </div>
+                  </div>
                   <span
                     className={`font-label text-label-sm ${
                       isSelected ? 'text-on-card' : 'text-on-surface-variant'

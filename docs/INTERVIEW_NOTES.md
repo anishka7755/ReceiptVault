@@ -16,3 +16,4 @@ Answer order: Problem, Constraint, Decision, Trade-off, Result. Results come onl
 | C09 | [C09.md](interview/C09.md) | Private proof viewer, review flow, CSV injection, safe account deletion |
 | C10 | [C10.md](interview/C10.md) | Threshold-based suggestions, race-safe accept, user control |
 | C11 | [C11.md](interview/C11.md) | Public page, scoped motion, accessible drawer and tabs |
+| C12 | [C12.md](interview/C12.md) | Deploy, sessions across tabs and failures, per-user queue, tests that lie |

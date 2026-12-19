@@ -6,6 +6,7 @@ The product may be launched. Build it to that standard now; never show "portfoli
 Private proof images; user isolation; rate limits; secure cookies; delete-my-data; CSV export; responsive and accessible UI; honest copy (no fake testimonials, counts, partners, "verified" or "bank-grade").
 
 ## Gate: do NOT invite real users until every item is done
+One exception: recruiters opening the portfolio link, with made-up data (01_SPEC_CHANGES L3).
 Run these only when the owner says "start launch". Each becomes a chunk (L1...) added to PHASES.md.
 | ID | Item | Why |
 |---|---|---|

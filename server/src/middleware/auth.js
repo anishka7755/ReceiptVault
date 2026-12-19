@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { AppError } from './errors.js';
+import { userRateLimiter } from './rateLimit.js';
 
 export function getJwtSecret() {
   const secret = process.env.JWT_SECRET;
@@ -24,7 +25,7 @@ export function requireAuth(req, _res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, getJwtSecret());
+    const payload = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
     if (!payload || typeof payload !== 'object' || !payload.sub) {
       return next(new AppError(401, 'UNAUTHENTICATED', 'Invalid or expired session.'));
     }
@@ -32,8 +33,8 @@ export function requireAuth(req, _res, next) {
       id: payload.sub,
       email: payload.email,
     };
-    return next();
   } catch {
     return next(new AppError(401, 'UNAUTHENTICATED', 'Invalid or expired session.'));
   }
+  return userRateLimiter(req, _res, next);
 }

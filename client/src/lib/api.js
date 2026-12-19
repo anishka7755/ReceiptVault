@@ -55,32 +55,28 @@ async function parseErrorResponse(res) {
   return new ApiError(res.status, 'INTERNAL', 'Something went wrong. Please try again.');
 }
 
-export async function refreshAccessToken() {
-  if (refreshPromise) {
-    return refreshPromise;
+/** One refresh at a time across every open tab, because each one replaces the cookie. */
+const inTurn = (work) =>
+  navigator.locks ? navigator.locks.request('rv-refresh', work) : work();
+
+async function requestRefresh() {
+  const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
+  if (res.status === 401) {
+    setAccessToken(null);
+    return null;
   }
+  // Anything else is the server or the network, not the session
+  if (!res.ok) throw await parseErrorResponse(res);
+  const data = await res.json();
+  setAccessToken(data.accessToken);
+  return data;
+}
 
-  refreshPromise = (async () => {
-    try {
-      const res = await fetch('/api/auth/refresh', {
-        method: 'POST',
-        credentials: 'include',
-      });
-      if (!res.ok) {
-        setAccessToken(null);
-        return null;
-      }
-      const data = await res.json();
-      setAccessToken(data.accessToken);
-      return data;
-    } catch {
-      setAccessToken(null);
-      return null;
-    } finally {
-      refreshPromise = null;
-    }
-  })();
-
+/** The new session, or null if there is none. Throws when the server cannot be reached. */
+export function refreshAccessToken() {
+  refreshPromise ??= inTurn(requestRefresh).finally(() => {
+    refreshPromise = null;
+  });
   return refreshPromise;
 }
 

@@ -400,7 +400,10 @@ export default function AddExpensePage() {
         } rounded-xl shadow-card p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-lg`}
       >
         {/* Conversation Stream */}
-        <div className="flex flex-col gap-gutter-md min-h-[220px]" aria-live="polite">
+        <div
+          className="flex flex-col gap-gutter-md min-h-[120px] lg:min-h-[220px]"
+          aria-live="polite"
+        >
           {messages.length === 0 && !isPending && (
             <div className="rounded-xl bg-surface border border-dashed border-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-xs">
               <span
@@ -410,7 +413,7 @@ export default function AddExpensePage() {
                 receipt_long
               </span>
               <p className="font-title text-title-sm text-on-surface">Ready when you are</p>
-              <p className="font-body text-body-md text-on-surface-variant max-w-md">
+              <p className="font-body text-body-md text-on-surface-variant max-w-[min(28rem,100%)]">
                 Type or say one or more expenses, like &ldquo;chai 20, samosa 30 and auto 80
                 today&rdquo;, or add a receipt photo or PDF.
               </p>
@@ -422,7 +425,7 @@ export default function AddExpensePage() {
               return (
                 <div
                   key={msg.id}
-                  className="rv-msg self-end max-w-md bg-sidebar text-on-sidebar rounded-xl px-gutter-md py-gutter-sm"
+                  className="rv-msg self-end max-w-[min(28rem,100%)] bg-sidebar text-on-sidebar rounded-xl px-gutter-md py-gutter-sm"
                 >
                   <p className="font-body text-body-lg break-words">{msg.text}</p>
                 </div>
@@ -433,7 +436,7 @@ export default function AddExpensePage() {
               return (
                 <div
                   key={msg.id}
-                  className="rv-msg self-end max-w-md bg-sidebar text-on-sidebar rounded-xl p-gutter-sm flex flex-col gap-gutter-xs"
+                  className="rv-msg self-end max-w-[min(28rem,100%)] bg-sidebar text-on-sidebar rounded-xl p-gutter-sm flex flex-col gap-gutter-xs"
                 >
                   <div className="flex items-center gap-gutter-md">
                     <div className="w-14 h-14 rounded-lg bg-secondary-dark flex items-center justify-center shrink-0 overflow-hidden">
@@ -479,7 +482,7 @@ export default function AddExpensePage() {
                 <p
                   key={msg.id}
                   role="alert"
-                  className="rv-msg self-start max-w-md bg-review-badge text-on-review-badge rounded-xl p-gutter-md font-body text-body-md"
+                  className="rv-msg self-start max-w-[min(28rem,100%)] bg-review-badge text-on-review-badge rounded-xl p-gutter-md font-body text-body-md"
                 >
                   {msg.text}
                 </p>
@@ -505,7 +508,7 @@ export default function AddExpensePage() {
                 <div
                   key={msg.id}
                   role="alert"
-                  className="rv-msg self-start max-w-md bg-over-budget-container text-on-over-budget-container rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
+                  className="rv-msg self-start max-w-[min(28rem,100%)] bg-over-budget-container text-on-over-budget-container rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                 >
                   <p className="font-body text-body-md">{msg.message}</p>
                   {msg.isAuthError && (
@@ -529,7 +532,7 @@ export default function AddExpensePage() {
                 return (
                   <div
                     key={msg.id}
-                    className="rv-msg self-start max-w-md bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
+                    className="rv-msg self-start max-w-[min(28rem,100%)] bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                   >
                     <p className="font-title text-title-sm text-primary">{reply.message}</p>
                     {expense?.categorySource === 'habit' && resolvedState !== 'undone' && (
@@ -574,7 +577,7 @@ export default function AddExpensePage() {
                 return (
                   <div
                     key={msg.id}
-                    className="rv-msg self-start max-w-md bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
+                    className="rv-msg self-start max-w-[min(28rem,100%)] bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                   >
                     <p className="font-title text-title-sm text-on-surface">{reply.message}</p>
                     {resolvedState === 'later' && (
@@ -622,7 +625,7 @@ export default function AddExpensePage() {
                             onChange={(e) =>
                               setQuestionInputs((prev) => ({ ...prev, [msg.id]: e.target.value }))
                             }
-                            className="flex-1 rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs text-base text-on-surface min-h-[44px]"
+                            className="flex-1 min-w-0 w-full rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs text-base text-on-surface min-h-[44px]"
                           />
                           <button
                             type="button"
@@ -675,7 +678,7 @@ export default function AddExpensePage() {
               return (
                 <div
                   key={msg.id}
-                  className="rv-msg self-start max-w-md bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
+                  className="rv-msg self-start max-w-[min(28rem,100%)] bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
                 >
                   <span className="inline-flex items-center self-start rounded-full bg-review-badge text-on-review-badge px-gutter-sm py-gutter-xs font-label text-label-sm">
                     {reasonLabel(expense?.reviewReason)}
@@ -722,7 +725,7 @@ export default function AddExpensePage() {
         {/* Bottom Composer */}
         <form
           onSubmit={handleSubmit}
-          className="border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-sm"
+          className="rv-composer -mx-gutter-md sm:-mx-gutter-lg -mb-gutter-md sm:-mb-gutter-lg px-gutter-md sm:px-gutter-lg pb-gutter-md sm:pb-gutter-lg rounded-b-xl bg-surface-container-lowest border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-sm"
         >
           {attachedFile && (
             <div className="flex items-center justify-between gap-gutter-md rounded-xl bg-surface border border-outline-variant p-gutter-sm">

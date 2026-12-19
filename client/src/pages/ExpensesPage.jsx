@@ -80,6 +80,7 @@ function FilterSelect({ id, label, value, onChange, options, className = '' }) {
 function ListSkeleton() {
   return (
     <div
+      role="status"
       aria-busy="true"
       aria-label="Loading expenses"
       className="p-gutter-md flex flex-col gap-gutter-md"

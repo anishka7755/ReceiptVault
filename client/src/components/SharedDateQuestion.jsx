@@ -9,7 +9,7 @@ const OUTLINE = `${CHIP} bg-surface-container-lowest text-on-card border border-
 export default function SharedDateQuestion({ question, expenses, resolvedState, busy, onAnswer, onLater }) {
   const [date, setDate] = useState('');
   return (
-    <div className="rv-msg self-start max-w-md bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
+    <div className="rv-msg self-start max-w-[min(28rem,100%)] bg-surface text-on-surface border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
       <p className="font-title text-title-sm text-on-surface">{question.message}</p>
       <ul className="font-body text-body-md text-on-surface-variant [overflow-wrap:anywhere]">
         {expenses.map((expense) => (
@@ -52,7 +52,7 @@ export default function SharedDateQuestion({ question, expenses, resolvedState, 
               aria-label="Enter date for all"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="flex-1 min-w-0 rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs text-base text-on-surface min-h-[44px]"
+              className="flex-1 min-w-0 w-full rounded-full border border-outline bg-surface px-gutter-md py-gutter-xs text-base text-on-surface min-h-[44px]"
             />
             <button
               type="button"

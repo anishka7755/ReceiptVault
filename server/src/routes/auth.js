@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
-import { authRateLimiter } from '../middleware/rateLimit.js';
+import { authRateLimiter, loginRateLimiter } from '../middleware/rateLimit.js';
 import { parseBody } from '../middleware/validate.js';
 import {
   REFRESH_COOKIE_NAME,
@@ -18,7 +18,14 @@ const router = Router();
 
 const registerSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.').max(255),
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters.')
+    // bcrypt ignores everything after 72 bytes, so a longer one would be weaker than it looks
+    .refine(
+      (value) => Buffer.byteLength(value) <= 72,
+      'Password is too long. Use up to 72 letters.',
+    ),
   displayName: z.string().trim().max(100).optional(),
 });
 
@@ -38,7 +45,7 @@ router.post('/register', authRateLimiter, async (req, res, next) => {
   }
 });
 
-router.post('/login', authRateLimiter, async (req, res, next) => {
+router.post('/login', authRateLimiter, loginRateLimiter, async (req, res, next) => {
   try {
     const input = parseBody(loginSchema, req.body);
     const { user, accessToken, refreshToken } = await loginUser(input);
@@ -56,7 +63,8 @@ router.post('/refresh', async (req, res, next) => {
     res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshCookieOptions());
     res.status(200).json({ user, accessToken });
   } catch (err) {
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/auth' });
+    // Only when the session is really over. After a database failure the same cookie works again
+    if (err.status === 401) res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/auth' });
     next(err);
   }
 });

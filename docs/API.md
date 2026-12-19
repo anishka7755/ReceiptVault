@@ -4,12 +4,13 @@ Base /api. JSON unless noted. Auth: `Authorization: Bearer <access>` on all rout
 
 Error: `{"error":{"code":"VALIDATION","message":"plain words","fields":{}}}`
 Codes: VALIDATION 400, UNAUTHENTICATED 401, NOT_FOUND 404, CONFLICT 409, FILE_TOO_LARGE 413, BAD_FILE_TYPE 415, RATE_LIMITED 429, UPLOAD_FAILED 502, AI_UNAVAILABLE 503, INTERNAL 500.
+Limits: 300 requests/min and 30 intake/min per user; sign-in routes 100 per 15 min per address, and 10 failed sign-ins per 15 min per email. JSON body 100 KB. 50 categories per user. Passwords 8 characters to 72 bytes.
 
 ## Health and auth
 - GET /health -> {ok, db}
 - POST /auth/register {email,password(min 8),displayName} -> 201 {user, accessToken} + cookie; seeds default categories
 - POST /auth/login {email,password} -> {user, accessToken} + cookie; same error for unknown email and wrong password
-- POST /auth/refresh (cookie) -> {user, accessToken}, rotates cookie
+- POST /auth/refresh (cookie) -> {user, accessToken}, rotates cookie; the old one may repeat for 30 s, later reuse ends all sessions
 - POST /auth/logout -> 204, revokes token
 - GET /auth/me -> {user}
 

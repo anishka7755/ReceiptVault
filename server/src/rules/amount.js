@@ -33,5 +33,11 @@ export function isAmountGrounded(amount, note, source = 'text') {
 
 export function isInvalidAmount(amount, maxAmount = Number(process.env.MAX_AMOUNT || 1000000)) {
   if (amount == null) return false;
-  return typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || amount > maxAmount;
+  // Less than half a paisa would be saved as zero
+  return (
+    typeof amount !== 'number' ||
+    !Number.isFinite(amount) ||
+    Math.round(amount * 100) < 1 ||
+    amount > maxAmount
+  );
 }

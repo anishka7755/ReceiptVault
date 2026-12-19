@@ -89,10 +89,62 @@ a.rounded-full:active {
   opacity: 0.35;
 }
 
-/* Phones: the tab bar steps aside while the keyboard is open */
+/* Room for the bars that cover the page, also when the browser scrolls something into view */
+:root {
+  --tabs: calc(64px + env(safe-area-inset-bottom));
+}
+
+html:has(.rv-tabs) {
+  scroll-padding: 72px 0 calc(var(--tabs) + 16px);
+}
+
+.rv-main {
+  padding-bottom: calc(var(--tabs) + 16px);
+}
+
+/* The message box stays in reach while the conversation scrolls behind it */
+.rv-composer {
+  position: sticky;
+  bottom: var(--tabs);
+  z-index: 10;
+}
+
+/* The tab bar steps aside while the keyboard is open. It waits before coming back: otherwise it
+   appears under the finger that just pressed Send, and the tap opens another page. */
+.rv-tabs {
+  transition: visibility 0s linear 400ms;
+}
+
 @media (pointer: coarse) {
   :root:has(input:not([type='checkbox']):focus, textarea:focus) .rv-tabs {
-    display: none;
+    visibility: hidden;
+    transition-delay: 0s;
+  }
+}
+
+@media (min-width: 1024px) {
+  html:has(.rv-tabs) {
+    scroll-padding: 16px 0;
+  }
+
+  .rv-composer {
+    position: static;
+  }
+}
+
+/* A phone on its side is short: the top bar scrolls away and the tabs get slimmer */
+@media (max-height: 480px) {
+  :root {
+    --tabs: calc(52px + env(safe-area-inset-bottom));
+  }
+
+  .rv-topbar,
+  .rv-composer {
+    position: static;
+  }
+
+  .rv-tabs a {
+    height: 52px;
   }
 }
 

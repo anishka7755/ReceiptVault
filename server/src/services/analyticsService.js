@@ -64,7 +64,7 @@ function getTodayYmd(timezone) {
 
 function resolveMonth(monthParam, todayYmd) {
   const monthStr = monthParam ? String(monthParam).trim() : todayYmd.slice(0, 7);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthStr)) {
+  if (!/^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(monthStr)) {
     throw new AppError(400, 'VALIDATION', 'Month must be in YYYY-MM format.', {
       month: 'Month must be in YYYY-MM format.',
     });
@@ -86,7 +86,12 @@ function resolveMonth(monthParam, todayYmd) {
 function validateOptionalDate(value, field) {
   if (value === undefined || value === null || value === '') return null;
   const trimmed = String(value).trim();
-  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(trimmed)) {
+  const date = new Date(`${trimmed}T00:00:00Z`);
+  const isReal =
+    /^(19|20)\d{2}-\d{2}-\d{2}$/.test(trimmed) &&
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().startsWith(trimmed);
+  if (!isReal) {
     throw new AppError(400, 'VALIDATION', `Invalid ${field} date. Use YYYY-MM-DD.`, {
       [field]: `Invalid ${field} date. Use YYYY-MM-DD.`,
     });
@@ -160,7 +165,8 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
 
   const periodRow = periodRes.rows[0];
   const entryCount = periodRow.entry_count;
-  const proofPercent = entryCount === 0 ? 0 : Math.round((periodRow.proof_count * 100) / entryCount);
+  const proofPercent =
+    entryCount === 0 ? 0 : Math.round((periodRow.proof_count * 100) / entryCount);
 
   const categories = catRes.rows.map((row) => ({
     id: row.id,
@@ -209,14 +215,16 @@ export async function getSummary(userId, { period = 'this_month', month } = {}) 
   };
 }
 
-const byKey = (rows) =>
-  new Map(rows.map(({ key, total, pending }) => [key, { total, pending }]));
+const byKey = (rows) => new Map(rows.map(({ key, total, pending }) => [key, { total, pending }]));
 
 export async function getTrends(userId, { month } = {}) {
   const pool = getPool();
   const timezone = await getUserTimezone(pool, userId);
   const todayYmd = getTodayYmd(timezone);
-  const { monthStr, year, monthNum, daysInMonth, monthStart, monthEnd } = resolveMonth(month, todayYmd);
+  const { monthStr, year, monthNum, daysInMonth, monthStart, monthEnd } = resolveMonth(
+    month,
+    todayYmd,
+  );
 
   const sixMonthKeys = [];
   for (let offset = 5; offset >= 0; offset -= 1) {
@@ -244,7 +252,10 @@ export async function getTrends(userId, { month } = {}) {
     return { date, ...(dailyByDate.get(date) ?? NOTHING) };
   });
   const monthlyByKey = byKey(monthlyRes.rows);
-  const monthly = sixMonthKeys.map((key) => ({ month: key, ...(monthlyByKey.get(key) ?? NOTHING) }));
+  const monthly = sixMonthKeys.map((key) => ({
+    month: key,
+    ...(monthlyByKey.get(key) ?? NOTHING),
+  }));
 
   return {
     month: monthStr,

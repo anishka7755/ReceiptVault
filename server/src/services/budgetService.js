@@ -39,7 +39,7 @@ export function normalizeMonth(monthParam) {
     return { monthStr: `${yyyy}-${mm}`, monthDate: `${yyyy}-${mm}-01` };
   }
   const trimmed = String(monthParam).trim();
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(trimmed)) {
+  if (!/^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(trimmed)) {
     throw new AppError(400, 'VALIDATION', 'Month must be in YYYY-MM format.', {
       month: 'Month must be in YYYY-MM format.',
     });

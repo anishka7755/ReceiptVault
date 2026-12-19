@@ -36,7 +36,12 @@ export function getPool() {
   if (!poolInstance) {
     poolInstance = new Pool({
       connectionString: getDatabaseUrl(),
+      max: 10,
+      connectionTimeoutMillis: 15000,
+      idleTimeoutMillis: 30000,
     });
+    // The database closes idle connections. Without a listener that would stop the whole server
+    poolInstance.on('error', (err) => console.error('Database: idle connection lost:', err.message));
   }
   return poolInstance;
 }

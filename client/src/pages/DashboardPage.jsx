@@ -33,6 +33,7 @@ function DashboardSkeleton() {
   return (
     <div
       className="max-w-6xl mx-auto px-gutter-md py-gutter-md lg:px-gutter-xl lg:py-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg"
+      role="status"
       aria-busy="true"
       aria-label="Loading dashboard"
     >

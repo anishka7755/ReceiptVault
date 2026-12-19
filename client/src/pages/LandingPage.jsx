@@ -222,11 +222,7 @@ export default function LandingPage() {
     : { to: '/signup', label: 'Try it' };
 
   useEffect(() => {
-    const before = document.title;
     document.title = TITLE;
-    return () => {
-      document.title = before;
-    };
   }, []);
 
   return (

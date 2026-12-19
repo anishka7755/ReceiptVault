@@ -17,6 +17,10 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const BCRYPT_ROUNDS = process.env.NODE_ENV === 'test' ? 4 : 12;
+// Compared when the email is unknown, so the answer takes as long as for a real account
+const UNKNOWN_USER_HASH = bcrypt.hashSync(crypto.randomUUID(), BCRYPT_ROUNDS);
+// A refresh can be repeated this soon after the first: a lost reply, or a second tab
+const REPEAT_WINDOW_SECONDS = 30;
 
 function getAccessTokenTtl() {
   return process.env.ACCESS_TOKEN_TTL || '15m';
@@ -85,6 +89,7 @@ async function insertRefreshToken(client, userId) {
   const days = getRefreshTokenDays();
   const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
+  await client.query('DELETE FROM refresh_tokens WHERE user_id = $1 AND expires_at < now()', [userId]);
   await client.query(
     `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
      VALUES ($1, $2, $3)`,
@@ -153,12 +158,8 @@ export async function loginUser({ email, password }) {
   );
 
   const row = res.rows[0];
-  if (!row) {
-    throw new AppError(401, 'UNAUTHENTICATED', 'Invalid email or password.');
-  }
-
-  const valid = await bcrypt.compare(password, row.password_hash);
-  if (!valid) {
+  const valid = await bcrypt.compare(password, row?.password_hash ?? UNKNOWN_USER_HASH);
+  if (!row || !valid) {
     throw new AppError(401, 'UNAUTHENTICATED', 'Invalid email or password.');
   }
 
@@ -182,21 +183,31 @@ export async function refreshSession(rawRefreshToken) {
     await client.query('BEGIN');
 
     const tokenRes = await client.query(
-      `UPDATE refresh_tokens
-       SET revoked_at = now()
-       WHERE token_hash = $1
-         AND revoked_at IS NULL
-         AND expires_at > now()
-       RETURNING user_id`,
-      [tokenHash],
+      `SELECT user_id, revoked_at IS NULL AS is_active,
+              rotated_at > now() - make_interval(secs => $2) AS is_repeat,
+              rotated_at IS NOT NULL AS was_rotated
+       FROM refresh_tokens WHERE token_hash = $1 AND expires_at > now() FOR UPDATE`,
+      [tokenHash, REPEAT_WINDOW_SECONDS],
     );
-
-    if (tokenRes.rowCount === 0) {
-      await client.query('ROLLBACK');
+    const token = tokenRes.rows[0];
+    if (!token?.is_active && !token?.is_repeat) {
+      // An exchanged token coming back much later was probably copied: end every session
+      if (token?.was_rotated) {
+        await client.query(
+          'UPDATE refresh_tokens SET revoked_at = now(), rotated_at = NULL WHERE user_id = $1',
+          [token.user_id],
+        );
+      }
+      await client.query('COMMIT');
       throw new AppError(401, 'UNAUTHENTICATED', 'Session expired. Please sign in again.');
     }
-
-    const userId = tokenRes.rows[0].user_id;
+    if (token.is_active) {
+      await client.query(
+        'UPDATE refresh_tokens SET revoked_at = now(), rotated_at = now() WHERE token_hash = $1',
+        [tokenHash],
+      );
+    }
+    const userId = token.user_id;
     const userRes = await client.query(
       `SELECT id, email, display_name, timezone, currency, suggestions_enabled, habits_enabled, created_at
        FROM users
@@ -229,11 +240,15 @@ export async function logoutSession(rawRefreshToken) {
   }
   const tokenHash = hashToken(rawRefreshToken);
   const pool = getPool();
+  // Also close the repeat window, or the token exchanged just before could start a session again
   await pool.query(
     `UPDATE refresh_tokens
-     SET revoked_at = now()
-     WHERE token_hash = $1 AND revoked_at IS NULL`,
-    [tokenHash],
+     SET revoked_at = COALESCE(revoked_at, now()),
+         rotated_at = rotated_at - make_interval(secs => $2)
+     WHERE token_hash = $1
+        OR (rotated_at IS NOT NULL
+            AND user_id = (SELECT user_id FROM refresh_tokens WHERE token_hash = $1))`,
+    [tokenHash, REPEAT_WINDOW_SECONDS],
   );
 }
 

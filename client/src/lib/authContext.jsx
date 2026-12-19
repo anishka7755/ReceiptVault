@@ -6,22 +6,32 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
   const [status, setStatus] = useState('loading'); // 'loading' | 'authenticated' | 'unauthenticated'
 
+  // Keeps trying while the server wakes up or the connection is down
   useEffect(() => {
     let cancelled = false;
-    refreshAccessToken().then((data) => {
-      if (cancelled) return;
-      if (data?.user) {
-        setUser(data.user);
-        setStatus('authenticated');
-      } else {
-        setUser(null);
-        setStatus('unauthenticated');
+    let timer;
+    let tries = 0;
+    async function openSession() {
+      try {
+        const data = await refreshAccessToken();
+        if (cancelled) return;
+        setIsOffline(false);
+        setUser(data?.user ?? null);
+        setStatus(data?.user ? 'authenticated' : 'unauthenticated');
+      } catch {
+        if (cancelled) return;
+        setIsOffline(!navigator.onLine);
+        tries += 1;
+        timer = setTimeout(openSession, Math.min(1000 * tries, 5000));
       }
-    });
+    }
+    openSession();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, []);
 
@@ -59,6 +69,8 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
+    } catch {
+      // Signed out here even if the server did not hear it
     } finally {
       endSession();
     }
@@ -69,6 +81,7 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     status,
+    isOffline,
     register,
     login,
     logout,

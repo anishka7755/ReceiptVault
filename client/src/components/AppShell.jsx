@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.jsx';
+import ErrorBoundary from './ErrorBoundary.jsx';
 import Logo from './Logo.jsx';
 
 const NAV = {
@@ -143,7 +144,10 @@ function TabBar({ reviewCount }) {
                   )}
                   {label}
                   {showBadge && (
-                    <ReviewBadge count={reviewCount} className="absolute top-[6px] left-1/2 ml-[6px]" />
+                    <ReviewBadge
+                      count={reviewCount}
+                      className="absolute top-[6px] left-1/2 ml-[6px]"
+                    />
                   )}
                 </>
               )}
@@ -177,9 +181,11 @@ export default function AppShell() {
     refreshStats();
   }, [pathname, refreshStats]);
 
-  // A new page starts at its top, as in an installed app
+  // A new page starts at its top, as in an installed app, and names the browser tab
   useEffect(() => {
     window.scrollTo(0, 0);
+    const page = Object.values(NAV).find((item) => item.to === pathname);
+    document.title = `${page?.label ?? 'Page not found'} · ReceiptVault`;
   }, [pathname]);
 
   // Pages call this after changing an entry, so the badge stays right
@@ -194,7 +200,7 @@ export default function AppShell() {
     <div className="bg-surface text-on-surface font-body min-h-dvh antialiased">
       <Sidebar user={user} reviewCount={reviewCount} onSignOut={handleSignOut} />
 
-      <header className="on-dark lg:hidden sticky top-0 z-30 bg-sidebar text-on-sidebar pt-[env(safe-area-inset-top)]">
+      <header className="rv-topbar on-dark lg:hidden sticky top-0 z-30 bg-sidebar text-on-sidebar pt-[env(safe-area-inset-top)]">
         <div className="h-14 px-gutter-md flex items-center justify-between gap-gutter-sm">
           <Link to="/app" className="inline-flex items-center h-11 rounded-lg">
             <Logo />
@@ -211,8 +217,10 @@ export default function AppShell() {
         </div>
       </header>
 
-      <main className="min-w-0 pb-[calc(80px+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-64">
-        <Outlet context={outletContext} />
+      <main className="rv-main min-w-0 lg:pb-0 lg:pl-64">
+        <ErrorBoundary resetKey={pathname}>
+          <Outlet context={outletContext} />
+        </ErrorBoundary>
       </main>
       <TabBar reviewCount={reviewCount} />
     </div>

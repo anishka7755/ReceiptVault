@@ -65,7 +65,12 @@ function habitText(habit) {
 function LearnedHabits({ habits, busyKey, onForget, onAllow }) {
   if (habits === null) {
     return (
-      <div aria-busy="true" aria-label="Loading habits" className="flex flex-col gap-gutter-sm">
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Loading habits"
+        className="flex flex-col gap-gutter-sm"
+      >
         {[1, 2].map((n) => (
           <div key={n} className="h-10 rounded-lg bg-surface-container animate-pulse" />
         ))}

@@ -15,7 +15,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['server/**/*.js', 'scripts/**/*.js', 'scripts/**/*.mjs', '*.config.js'],
+    files: ['server/**/*.js', 'scripts/**/*.js', 'scripts/**/*.mjs', '*.config.js', 'client/*.config.js'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
@@ -29,6 +29,7 @@ export default [
   },
   {
     files: ['client/**/*.{js,jsx}'],
+    ignores: ['client/*.config.js'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',

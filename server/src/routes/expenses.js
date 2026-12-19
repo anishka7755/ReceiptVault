@@ -23,7 +23,7 @@ const patchSchema = z.object({
   expenseDate: z.string().nullable().optional(),
   expenseTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/, 'Time must be HH:MM.')
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must be HH:MM.')
     .nullable()
     .optional(),
   note: z.string().max(MAX_NOTE_CHARS).nullable().optional(),

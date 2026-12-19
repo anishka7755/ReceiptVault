@@ -21,6 +21,7 @@ CREATE TABLE refresh_tokens (                          -- S7
   token_hash char(64) NOT NULL UNIQUE,
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz,
+  rotated_at timestamptz,                              -- 002: exchanged for a new token
   created_at timestamptz NOT NULL DEFAULT now()
 );
 

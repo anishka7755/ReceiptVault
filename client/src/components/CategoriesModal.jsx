@@ -188,7 +188,7 @@ export default function CategoriesModal({ month, onClose, onSaved }) {
     >
       <FormError>{error}</FormError>
       {!rows && !error && (
-        <div aria-busy="true" aria-label="Loading categories" className="flex flex-col gap-gutter-sm">
+        <div role="status" aria-busy="true" aria-label="Loading categories" className="flex flex-col gap-gutter-sm">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-11 rounded-lg bg-surface-container animate-pulse" />
           ))}

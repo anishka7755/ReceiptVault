@@ -111,12 +111,6 @@ describe('C02 auth', () => {
     const cookie2 = refreshRes.headers['set-cookie'][0];
     expect(cookie2).not.toBe(cookie1);
 
-    // Old refresh token is revoked after rotation
-    const reuseRes = await request(app)
-      .post('/api/auth/refresh')
-      .set('Cookie', cookie1);
-    expect(reuseRes.status).toBe(401);
-
     // Logout revokes the active refresh token
     const logoutRes = await request(app)
       .post('/api/auth/logout')
@@ -127,5 +121,11 @@ describe('C02 auth', () => {
       .post('/api/auth/refresh')
       .set('Cookie', cookie2);
     expect(afterLogoutRes.status).toBe(401);
+
+    // The older token is also refused, even moments after it was exchanged
+    const reuseRes = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', cookie1);
+    expect(reuseRes.status).toBe(401);
   });
 });

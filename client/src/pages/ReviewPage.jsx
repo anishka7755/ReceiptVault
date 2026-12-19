@@ -326,7 +326,12 @@ export default function ReviewPage() {
       )}
 
       {!items && !error && (
-        <div aria-busy="true" aria-label="Loading review" className="flex flex-col gap-gutter-md">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading review"
+          className="flex flex-col gap-gutter-md"
+        >
           {[1, 2].map((n) => (
             <div
               key={n}

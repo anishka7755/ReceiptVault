@@ -1,10 +1,8 @@
 // The real client against the real server and the test database. Only AI and storage are fakes.
 // Mocked page tests cannot notice when the client and the API disagree; this one does.
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { expect as baseExpect, test } from '@playwright/test';
-
-process.env.NODE_ENV = 'test'; // makes the pool use TEST_DATABASE_URL
+import { startRealServer } from './realApp.js';
 
 // Every step waits for a remote database
 const expect = baseExpect.configure({ timeout: 20000 });
@@ -14,31 +12,19 @@ const password = 'strong-password-123';
 const receipts = new URL('../server/test/fixtures/receipts/', import.meta.url);
 
 let server;
-let port;
 let pool;
 
 test.describe.configure({ mode: 'serial', timeout: 120000 });
 
 test.beforeAll(async () => {
+  test.setTimeout(120000); // the server starts slowly while other tests run
   const { getPool } = await import('../server/src/db/pool.js');
   pool = getPool();
-  server = spawn(process.execPath, ['server/test/e2eServer.js'], {
-    env: { ...process.env, NODE_ENV: 'test' },
-  });
-  port = await new Promise((resolve, reject) => {
-    let errors = '';
-    server.stderr.on('data', (chunk) => (errors += chunk));
-    server.stdout.on('data', (chunk) => {
-      const match = String(chunk).match(/PORT=(\d+)/);
-      if (match) resolve(match[1]);
-    });
-    server.on('exit', () => reject(new Error(`The test server stopped. ${errors}`)));
-  });
+  server = await startRealServer();
 });
 
 test.afterAll(async () => {
-  server?.removeAllListeners('exit');
-  server?.kill();
+  server?.stop();
   await pool?.query('DELETE FROM users WHERE email = $1', [email]);
   await pool?.end();
 });
@@ -53,7 +39,7 @@ test('sign up, add, review, search, attach, export, suggest, delete', async ({ p
     const url = new URL(route.request().url());
     try {
       const response = await route.fetch({
-        url: `http://127.0.0.1:${port}${url.pathname}${url.search}`,
+        url: `http://127.0.0.1:${server.port}${url.pathname}${url.search}`,
       });
       await route.fulfill({ response });
     } catch {

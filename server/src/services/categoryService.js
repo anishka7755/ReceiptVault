@@ -1,6 +1,8 @@
 import { getPool } from '../db/pool.js';
 import { AppError } from '../middleware/errors.js';
 
+const MAX_CATEGORIES = 50;
+
 function formatCategory(row) {
   return {
     id: row.id,
@@ -26,6 +28,12 @@ export async function createCategory(userId, { name, color }) {
   const pool = getPool();
   const trimmedName = name.trim();
   const cleanedColor = color ? color.trim() : null;
+  const count = await pool.query('SELECT count(*)::int AS n FROM categories WHERE user_id = $1', [
+    userId,
+  ]);
+  if (count.rows[0].n >= MAX_CATEGORIES) {
+    throw new AppError(409, 'CONFLICT', `You can have up to ${MAX_CATEGORIES} categories.`);
+  }
 
   try {
     const res = await pool.query(

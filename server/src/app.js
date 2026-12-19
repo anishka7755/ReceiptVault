@@ -20,6 +20,8 @@ export function createApp({
   disableRateLimit = false,
 } = {}) {
   const app = express();
+  // How many proxies stand in front (see .env.example). Without it every user shares one address
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
   const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 
   app.use(helmet());
@@ -29,7 +31,10 @@ export function createApp({
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: '1mb' }));
+  // PostgreSQL cannot store a null character, so it is dropped on the way in
+  const dropNulls = (_key, value) =>
+    typeof value === 'string' ? value.replaceAll('\u0000', '') : value;
+  app.use(express.json({ limit: '100kb', reviver: dropNulls }));
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);

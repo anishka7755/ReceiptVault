@@ -27,6 +27,10 @@ export default function AuthPage({ initialMode = 'signup' }) {
     }
   }, [status, navigate, location.state]);
 
+  useEffect(() => {
+    document.title = `${isSignUp ? 'Create account' : 'Sign in'} · ReceiptVault`;
+  }, [isSignUp]);
+
   function handleSwitchMode() {
     setFormError('');
     setFieldErrors({});

@@ -4,35 +4,44 @@ import { fileURLToPath } from 'node:url';
 import { closePool, getPool } from './pool.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const schemaPath = path.resolve(__dirname, '../../../docs/schema.sql');
+const MIGRATIONS_DIR = path.resolve(__dirname, '../../migrations');
+
+/** 001 is the full schema. Later changes are numbered files in server/migrations. */
+function listMigrations() {
+  const later = fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((file) => /^\d{3}_.+\.sql$/.test(file))
+    .sort()
+    .map((file) => ({ id: path.basename(file, '.sql'), file: path.join(MIGRATIONS_DIR, file) }));
+  return [
+    { id: '001_initial', file: path.resolve(__dirname, '../../../docs/schema.sql') },
+    ...later,
+  ];
+}
 
 export async function runMigrations(pool = getPool()) {
   const client = await pool.connect();
+  const applied = [];
   try {
+    await client.query('BEGIN');
+    // Two servers starting together must not both run the same change
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('receiptvault_migrations'))`);
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         id text PRIMARY KEY,
         applied_at timestamptz NOT NULL DEFAULT now()
       )
     `);
-
-    const existing = await client.query(
-      'SELECT 1 FROM schema_migrations WHERE id = $1',
-      ['001_initial'],
-    );
-    if (existing.rowCount > 0) {
-      return { applied: [] };
+    const done = await client.query('SELECT id FROM schema_migrations');
+    const doneIds = new Set(done.rows.map((row) => row.id));
+    for (const { id, file } of listMigrations()) {
+      if (doneIds.has(id)) continue;
+      await client.query(fs.readFileSync(file, 'utf8'));
+      await client.query('INSERT INTO schema_migrations (id) VALUES ($1)', [id]);
+      applied.push(id);
     }
-
-    const sql = fs.readFileSync(schemaPath, 'utf8');
-    await client.query('BEGIN');
-    await client.query(sql);
-    await client.query(
-      'INSERT INTO schema_migrations (id) VALUES ($1)',
-      ['001_initial'],
-    );
     await client.query('COMMIT');
-    return { applied: ['001_initial'] };
+    return { applied };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

@@ -1,4 +1,5 @@
 import { getPool } from '../db/pool.js';
+import { runInUserQueue } from './userQueue.js';
 import { AppError } from '../middleware/errors.js';
 import { pickNotePart } from '../rules/note.js';
 import { evaluateIntakeRules } from '../rules/status.js';
@@ -242,7 +243,9 @@ export async function processTextIntake({
   });
   const intake = { userId, note, source, loggedAt, llmResult };
   const entries = await evaluateAll({ pool, context, ...intake });
-  const saved = await saveEntries({ pool, intake, entries, proof: null, uploadedNew: false });
+  const saved = await runInUserQueue(userId, () =>
+    saveEntries({ pool, intake, entries, proof: null, uploadedNew: false }),
+  );
   return buildReplies({ pool, intake, context, saved });
 }
 
@@ -307,7 +310,9 @@ export async function processImageIntake({
 
   const intake = { userId, note, source: 'upload', loggedAt, llmResult };
   const entries = await evaluateAll({ pool, context, ...intake });
-  const saved = await saveEntries({ pool, storageClient, intake, entries, proof, uploadedNew });
+  const saved = await runInUserQueue(userId, () =>
+    saveEntries({ pool, storageClient, intake, entries, proof, uploadedNew }),
+  );
   const reply = await buildReplies({ pool, intake, context, saved });
   return proof ? reply : { ...reply, notice: PROOF_NOT_SAVED };
 }

@@ -9,7 +9,7 @@ router.use(requireAuth);
 
 const upsertSchema = z.object({
   categoryId: z.string().uuid('Select a valid category.'),
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Month must be in YYYY-MM format.'),
+  month: z.string().regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/, 'Month must be in YYYY-MM format.'),
   limit: z.union([z.string(), z.number()]),
 });
 
