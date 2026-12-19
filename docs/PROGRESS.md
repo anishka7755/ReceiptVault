@@ -23,7 +23,6 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md). C09
 - Entries in Review count everywhere once they have an amount, with a yellow dot; suspected duplicates count once (01_SPEC_CHANGES A6, A7). This replaces the earlier "waiting" line.
 - Several payments on one file share its proof: the first row holds the unique hash, the others use dup_override, so no schema change was needed.
 - PDFs are stored on Cloudinary as authenticated raw files and fetched with a signed API link, because free accounts block PDFs on the CDN.
-- Owner approved batching consecutive non-CORE chunks (2026-12-18); recorded in CLAUDE.md. C09-C11 share one commit because C09 and C10 change the same files.
 - Fixing a held entry that turns out to be a duplicate now keeps the typed values and flags it, so Keep both can finish it. It used to fail with no way forward.
 - Delete my data also closes the account (`DELETE /me`); the dialog says so. Photos go first, under the user's lock.
 - An untouched category is not sent when editing, so it is never learned as the user's choice.
@@ -31,13 +30,13 @@ Older chunks (C01–C08): see [docs/history/C01-C08.md](history/C01-C08.md). C09
 - `tests/real_api.spec.js` runs the real client against the real server on the test database (fake AI and storage), because mocks had hidden three client/API mismatches.
 
 ## Tests and results
+- Live (2026-12-19) at https://receiptvault-nu.vercel.app: health, sample sign-in, refresh, sign-out, a stored receipt, a typed AI entry (1.7 seconds) and search (0.35 to 0.62 seconds, one run each) all worked. Phone, voice, upload and sleeping-server checks in DEPLOY.md are left for the owner.
 - `npm test`: 209 passed in 19 files. `npm run test:responsive`: 91 passed. Lint and client build clean (2026-12-19).
 - `npm run check:storage` (2026-12-19): a photo and a PDF were stored, read back unchanged and deleted on the real Cloudinary.
 - Real voice check: two synthetic recordings played into Chrome as the microphone were transcribed correctly by the real AI in about 3.5 seconds, and logged as 3 and 2 expenses.
 - Real AI check (synthetic data): 3 expenses from one typed message, 3 from one spoken one, and a receipt photo, a PDF bill and a 3-payment screenshot were all read correctly, in 2 to 5 seconds once the overloaded main model was resting (15 seconds for the first message).
 - **Search speed goal (p95 under 500ms over 5,000 rows) is not met reliably from this machine.** p95 across runs: 415, 444, 583, 611, 949 and 979ms. The database itself takes at most 25ms per query (EXPLAIN ANALYZE); one empty trip to it takes about 90ms, with spikes to 240ms, and a search needs 2 or 3 trips. Measure again in C12 with the server near the database.
 - **Manual checks pending user confirmation** (use `npm run dev` beside `npm run design:preview`, at 1280px and 375px):
-  - (C02) Sign up, redirect to `/app`, phone menu, sign out.
   - (Add expense) Upload a photo and a PDF, then open both from All expenses. Take a photo on a phone.
   - (C07) Dashboard and Budgets look and motion.
   - (C08) `npm run seed -- <your account email>`, then search on `/app/expenses`.

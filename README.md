@@ -2,6 +2,8 @@
 
 **An expense tracker that keeps the proof.** Photograph a receipt, or type or say "aaj chai 20, samosa 30 aur auto 80". ReceiptVault reads it, records each expense, attaches the receipt and asks only when something is unclear.
 
+**[Open the live app](https://receiptvault-nu.vercel.app/)** and sign in with `sample@example.com` / `sample-receipts`, or create your own account. Please use made-up data only; the sample account is shared. The first load can take about a minute while the free server wakes up.
+
 React 19 · Node.js · Express 5 · PostgreSQL · Gemini · Cloudinary · Playwright
 
 ![Dashboard with this month's spending, a suggested expense and the quick add box](docs/images/dashboard-desktop.png)
