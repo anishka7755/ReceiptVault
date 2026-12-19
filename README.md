@@ -82,11 +82,3 @@ server/   Express API: routes, services, rules (pure functions), llm, storage
 tests/    Browser tests
 docs/     Specification, API, database schema, decisions and bug log
 ```
-
-## Known limits
-
-- No password reset or email verification yet.
-- Text printed inside an image can mislead the AI about that one expense. It cannot do anything else.
-- Rate limits are kept in memory, so running several servers would need a shared store.
-- On free hosting the server sleeps when idle, and the first visit waits for it to wake.
-- AI accuracy has not been measured yet. The method is set out in [EVAL_PLAN.md](docs/EVAL_PLAN.md).
