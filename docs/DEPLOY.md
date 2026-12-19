@@ -31,7 +31,7 @@ Vercel serves the pages and forwards `/api` to Render, which runs the server. Ne
 ## 5. Sample account
 From your computer, with the production database address in this one terminal only (PowerShell):
 ```powershell
-$env:DATABASE_URL = "<production address>"; npm run sample; Remove-Item Env:DATABASE_URL
+$env:DATABASE_URL = '<production address>'; npm run sample; Remove-Item Env:DATABASE_URL
 ```
 It makes `sample@example.com` with four months of made-up entries ending yesterday, and prints the sign-in. Run it again to undo what visitors changed and to bring the dates up to date. Then add the site address and this sign-in to README.md and your portfolio, with a note to use made-up data only and that the first load can be slow.
 

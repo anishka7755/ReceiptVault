@@ -71,7 +71,7 @@ None.
 ## Next chunk
 C12 part 3: the owner follows DEPLOY.md, then the live check. C13 can be done before or after it.
 
-### C13 plan (CORE). Plan status: AWAITING_APPROVAL
+### C13 plan (CORE). Plan status: AWAITING_APPROVAL (on hold, owner, 2026-12-19)
 Follows EVAL_PLAN.md at its smaller sizes: 60 receipts, 80 notes, 30 voice transcripts, 20 duplicate cases; 60% dev, 40% held-out.
 - `scripts/make-eval-data.mjs`: fixed seed, invented shops, truth JSON per item, receipt images clean, rotated, blurred and cropped.
 - `eval/run.mjs`, `eval/metrics.js`: real model and real rules, cache, resume, stop on 429, one model with no fallback, counts beside every percentage, results in `eval/results/`.
@@ -80,4 +80,4 @@ Follows EVAL_PLAN.md at its smaller sizes: 60 receipts, 80 notes, 30 voice trans
 - Change to approve: C14 compares v2 (live) with v3 only. v1 returned one expense in another shape, so its score would not be comparable.
 
 ## Open questions
-C13 plan approval.
+None. C13 waits until the owner takes it off hold.
